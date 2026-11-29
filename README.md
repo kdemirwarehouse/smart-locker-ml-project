@@ -166,3 +166,19 @@ Etkileşimli dokümantasyon: `http://localhost:8000/docs`.
 pip install -e ".[dev]"
 python -m pytest
 ```
+
+## Durum ve yol haritası
+
+Bu bir **çalışan MVP/pilot adayıdır**; donanım ve gerçek SMS henüz bağlı değildir.
+
+| Alan | Durum |
+|---|---|
+| Çekirdek akış, alternatif atama, geciken paket, denetim izi | ✅ |
+| Hatalı kod kilidi, görevli/kurye anahtarı | ✅ |
+| Yoğun saat tahmini + geriye dönük test | ✅ (simülasyonda doğrulandı) |
+| Gerçek SMS/WhatsApp sağlayıcı | ⏳ arayüz hazır |
+| Donanım (kilit rölesi/MQTT) | ⏳ simüle |
+| Kullanıcı hesapları ve roller, KVKK saklama/silme politikası | ⏳ canlı kullanımdan önce şart |
+| QR ile teslim, çok lokasyon, PostgreSQL | ⏳ |
+
+Tam liste ve pilot planı: [docs/PRODUCT.md](docs/PRODUCT.md).
