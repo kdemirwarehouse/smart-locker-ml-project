@@ -54,3 +54,45 @@ class AssignmentOut(BaseModel):
     requested_size: Size
     fallback: bool
     reason: Optional[str] = None
+
+
+class DropOffOut(BaseModel):
+    parcel_id: int
+    tracking_no: str
+    compartment_id: str
+    assignment: AssignmentOut
+    hold_until: datetime
+    notification_sent: bool
+    demo_code: Optional[str] = Field(
+        default=None, description="Yalnızca demo modunda: SMS yerine kodu doğrudan gösterir."
+    )
+
+
+class PickupOut(BaseModel):
+    parcel_id: int
+    tracking_no: str
+    recipient_name: str
+    compartment_id: str
+    held_hours: float
+
+
+class ParcelOut(_Out):
+    id: int
+    tracking_no: str
+    recipient_name: str
+    size: Size
+    compartment_id: str
+    status: ParcelStatus
+    dropped_at: datetime
+    hold_until: datetime
+    picked_up_at: Optional[datetime] = None
+    overdue: bool = False
+
+
+class EventOut(_Out):
+    id: int
+    ts: datetime
+    type: EventType
+    detail: str
+    parcel_id: Optional[int] = None
+    compartment_id: Optional[str] = None
