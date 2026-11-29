@@ -45,3 +45,21 @@ class SimulationStats:
     removed: int = 0
     rejected_full: int = 0
     fallbacks: int = 0
+
+
+def _pickup_time(dropped_at: datetime, rng: np.random.Generator) -> datetime:
+    """Alıcının paketi ne zaman alacağı: çoğu kişi akşam (18-22), diğerleri gecikmeli."""
+    if rng.random() < 0.55:
+        candidate = dropped_at.replace(hour=18, minute=0, second=0) + timedelta(
+            minutes=int(rng.integers(0, 4 * 60))
+        )
+        if candidate < dropped_at + timedelta(minutes=30):
+            candidate += timedelta(days=1)
+        return candidate
+    delay_hours = float(rng.lognormal(mean=np.log(9), sigma=0.9))
+    return dropped_at + timedelta(hours=delay_hours)
+
+
+def _size_for(rng: np.random.Generator) -> Size:
+    sizes = list(SIZE_MIX)
+    return sizes[int(rng.choice(len(sizes), p=list(SIZE_MIX.values())))]
