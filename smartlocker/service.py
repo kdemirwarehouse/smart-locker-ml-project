@@ -97,3 +97,61 @@ class LockerService:
     def preview_assignment(self, size: Size) -> Assignment:
         """Paket bırakmadan önce hangi gözün atanacağını gösterir (kayıt oluşturmaz)."""
         return allocate(size, self.store.list_compartments())
+
+    def drop_off(
+        self,
+        tracking_no: str,
+        size: Size,
+        recipient_name: str,
+        recipient_phone: Optional[str] = None,
+    ) -> DropOffResult:
+        """Paketi boyutuna göre bir göze yerleştirir ve teslim kodu üretir."""
+        tracking_no = (tracking_no or "").strip()
+        recipient_name = (recipient_name or "").strip()
+        if not tracking_no or not recipient_name:
+            raise ValueError("Takip numarası ve alıcı adı zorunludur.")
+        now = self.clock()
+        with self.store.transaction():
+            if self.store.find_stored_by_tracking(tracking_no):
+                raise DuplicateTrackingError(tracking_no)
+            assignment = allocate(size, self.store.list_compartments())
+            compartment = assignment.compartment
+            code = generate_code(lambda c: self.store.find_stored_by_code(c) is not None)
+            parcel = self.store.add_parcel(
+                Parcel(
+                    tracking_no=tracking_no,
+                    recipient_name=recipient_name,
+                    recipient_phone=(recipient_phone or "").strip() or None,
+                    size=size,
+                    compartment_id=compartment.id,
+                    pickup_code=code,
+                    dropped_at=now,
+                    hold_until=now + timedelta(hours=self.layout.hold_hours),
+                )
+            )
+            self.store.update_compartment(compartment.id, CompartmentStatus.OCCUPIED, parcel.id)
+            compartment.status, compartment.parcel_id = CompartmentStatus.OCCUPIED, parcel.id
+            self.store.add_event(
+                Event(
+                    now,
+                    EventType.DROP_OFF,
+                    f"{tracking_no} ({size.value} boy) -> {compartment.id}",
+                    parcel.id,
+                    compartment.id,
+                )
+            )
+            if assignment.fallback:
+                self.store.add_event(
+                    Event(now, EventType.FALLBACK_ASSIGN, assignment.reason or "",
+                          parcel.id, compartment.id)
+                )
+        self._notify(parcel)
+        return DropOffResult(parcel, compartment, assignment)
+
+    def _notify(self, parcel: Parcel) -> None:
+        if self.notifier is None:
+            return
+        to = parcel.recipient_phone or parcel.recipient_name
+        self.notifier.send(
+            Notification(self.clock(), to, dropoff_message(parcel), parcel.id)
+        )
