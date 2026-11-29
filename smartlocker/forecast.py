@@ -38,3 +38,23 @@ def hourly_series(timestamps: Iterable[datetime], until: datetime) -> pd.Series:
     counts = idx.floor("h").value_counts()
     full = pd.date_range(start, end, freq="h")
     return counts.reindex(full, fill_value=0).astype(float).sort_index()
+
+
+class PeakForecaster:
+    def __init__(self, full_trust: int = FULL_TRUST_OBSERVATIONS) -> None:
+        self.full_trust = full_trust
+        self._slot: Optional[pd.DataFrame] = None
+        self._hourly: Optional[pd.Series] = None
+        self.history_days = 0
+
+    def fit(self, series: pd.Series) -> "PeakForecaster":
+        self.history_days = len(series) // 24
+        if series.empty:
+            self._slot = self._hourly = None
+            return self
+        df = series.to_frame("n")
+        df["dow"] = df.index.dayofweek
+        df["hour"] = df.index.hour
+        self._slot = df.groupby(["dow", "hour"])["n"].agg(["mean", "count"])
+        self._hourly = df.groupby("hour")["n"].mean()
+        return self
