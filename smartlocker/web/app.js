@@ -358,6 +358,40 @@ async function renderOverdue() {
 }
 refreshers.push(() => (state.view === "operator" ? renderOverdue() : null));
 
+const EVENT_LABEL = {
+  drop_off: "Bırakma",
+  fallback_assign: "Alternatif atama",
+  pickup: "Teslim alma",
+  pickup_failed: "Hatalı kod",
+  operator_remove: "Görevli çıkardı",
+  compartment_disabled: "Göz kapatıldı",
+  compartment_enabled: "Göz açıldı",
+};
+
+async function renderHistory() {
+  const type = $("#history-filter").value;
+  const table = $("#history");
+  try {
+    const events = await api(`/api/operator/history?limit=30${type ? `&type=${type}` : ""}`, { operator: true });
+    if (!events.length) { table.replaceChildren(el("tbody", {}, el("tr", {}, el("td", { class: "empty" }, "Kayıt yok.")))); return; }
+    table.replaceChildren(
+      el("thead", {}, el("tr", {}, ["Zaman", "Olay", "Göz", "Ayrıntı"].map((h) => el("th", {}, h)))),
+      el("tbody", {}, events.map((e) => el("tr", {},
+        el("td", {}, fmtTime(e.ts)),
+        el("td", { class: `ev ${e.type}` }, EVENT_LABEL[e.type] || e.type),
+        el("td", {}, e.compartment_id || "–"),
+        el("td", {}, e.detail)))));
+  } catch (err) { table.replaceChildren(el("tbody", {}, el("tr", {}, el("td", { class: "empty" }, err.message)))); }
+}
+
+initializers.push(() => {
+  const select = $("#history-filter");
+  select.replaceChildren(el("option", { value: "" }, "Tüm olaylar"),
+    ...Object.entries(EVENT_LABEL).map(([value, label]) => el("option", { value }, label)));
+  select.addEventListener("change", renderHistory);
+});
+refreshers.push(() => (state.view === "operator" ? renderHistory() : null));
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
