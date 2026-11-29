@@ -27,3 +27,20 @@ def reset(request: Request, service=Depends(get_service)):
     """Tüm kayıtları siler; boş bir dolapla başlar."""
     _reset_all(request, service)
     return {"ok": True}
+
+
+@router.post("/fill")
+def fill(size: Size, service=Depends(get_service)):
+    """Seçilen boydaki tüm boş gözleri doldurur; sonraki paket alternatif göze atanır."""
+    free = [c for c in service.store.list_compartments()
+            if c.size is size and c.status is CompartmentStatus.FREE]
+    filled = 0
+    for n, _ in enumerate(free, start=1):
+        try:
+            service.drop_off(
+                f"FILL-{secrets.token_hex(3).upper()}", size, f"Demo Alıcı {n}"
+            )
+            filled += 1
+        except LockerFullError:
+            break
+    return {"filled": filled, "size": size.value}
