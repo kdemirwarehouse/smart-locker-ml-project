@@ -16,3 +16,15 @@ Paketi boyutuna göre otomatik göze atar, alıcıya kodla teslim ettirir, göre
 *English: a delivery-locker management system for dormitories and offices — automatic compartment assignment by parcel size with fallback to a larger size, pickup-code kiosk, operator dashboard with audit trail, and busy-hour forecasting. Runs with one command; includes a full simulator.*
 
 ---
+
+## Neden?
+
+Yurt ve ofislerde kargo genellikle danışmada birikir: görevli elle kayıt tutar, alıcıyı arar, mesai dışında teslim yapılamaz, dolap dolunca paket geri döner ve alınmayan paketler fark edilmez.
+
+| Kim | Ne yapar | Ne kazanır |
+|---|---|---|
+| **Kurye** | Boyutu seçer, sistem gözü atar | Hızlı bırakma; boy doluysa alternatif göz |
+| **Alıcı** | SMS'teki 6 haneli kodu girer | 7/24 teslim alma |
+| **Görevli** | Panelden izler | Canlı doluluk, geciken paketler, denetim izi, yoğun saat tahmini |
+
+Hedef: **yurtlar**, **ofis binaları**, siteler ve kampüsler. Ayrıntı: [docs/PRODUCT.md](docs/PRODUCT.md).
