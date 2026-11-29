@@ -74,3 +74,23 @@ Yanlış kod: Teslim kodu geçersiz veya paket zaten alınmış.
 Kod doğru: S01 açıldı, paket teslim edildi.
 Doluluk %50 (12/24) | S: 11/12, M: 1/8, L: 0/4
 ```
+
+## Özellikler
+
+**Atama ve teslim**
+- Boyuta göre en uygun boş göz (S/M/L); doluysa bir üst boya **alternatif atama** (büyük paket asla küçük göze verilmez)
+- Benzersiz 6 haneli teslim kodu, alıcıya bildirim (SMS arayüzü takılabilir)
+- Atama önizlemesi: bırakmadan önce hangi göz verilecek görünür
+- Aynı takip numaralı paketin ikinci kez kabulü engellenir
+
+**Güvenlik**
+- 5 dakikada 5 hatalı kod → alıcı ekranı geçici kilitlenir (HTTP 429 + `Retry-After`)
+- Görevli uçları `X-Operator-Key` ile korunur; teslim kodları görevli listelerinde görünmez
+- Aynı kodla eşzamanlı iki teslim denemesinden yalnızca biri başarılı olur (atomik işlem, testli)
+
+**Görevli paneli**
+- Canlı doluluk (genel ve boyut bazlı), göz ızgarası, paket ayrıntısı
+- Saklama süresi (48 sa) dolan paketler ve tek tıkla gözden çıkarma
+- Arızalı gözü servis dışı bırakma / geri açma
+- Filtrelenebilir, zaman damgalı işlem geçmişi (denetim izi)
+- **Yoğun saat tahmini**
