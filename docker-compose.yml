@@ -1,0 +1,13 @@
+services:
+  smartlocker:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      LOCKER_DEMO: "1"
+      LOCKER_OPERATOR_KEY: "demo"
+    volumes:
+      - locker-data:/data
+
+volumes:
+  locker-data:
