@@ -43,20 +43,24 @@ def hourly_series(timestamps: Iterable[datetime], until: datetime) -> pd.Series:
 class PeakForecaster:
     def __init__(self, full_trust: int = FULL_TRUST_OBSERVATIONS) -> None:
         self.full_trust = full_trust
-        self._slot: Optional[pd.DataFrame] = None
-        self._hourly: Optional[pd.Series] = None
+        self._slot: dict[tuple[int, int], tuple[float, int]] = {}
+        self._hourly: Optional[dict[int, float]] = None
         self.history_days = 0
 
     def fit(self, series: pd.Series) -> "PeakForecaster":
         self.history_days = len(series) // 24
         if series.empty:
-            self._slot = self._hourly = None
+            self._slot, self._hourly = {}, None
             return self
         df = series.to_frame("n")
-        df["dow"] = df.index.dayofweek
+        df["dow"] = df.index.day_of_week
         df["hour"] = df.index.hour
-        self._slot = df.groupby(["dow", "hour"])["n"].agg(["mean", "count"])
-        self._hourly = df.groupby("hour")["n"].mean()
+        grouped = df.groupby(["dow", "hour"])["n"].agg(["mean", "count"])
+        self._slot = {
+            (int(d), int(h)): (float(r["mean"]), int(r["count"]))
+            for (d, h), r in grouped.iterrows()
+        }
+        self._hourly = df.groupby("hour")["n"].mean().to_dict()
         return self
 
     def predict_hour(self, ts: datetime) -> float:
@@ -64,12 +68,12 @@ class PeakForecaster:
             return 0.0
         ts = pd.Timestamp(ts)
         base = float(self._hourly.get(ts.hour, 0.0))
-        key = (ts.dayofweek, ts.hour)
-        if self._slot is not None and key in self._slot.index:
-            mean, count = self._slot.loc[key]
-            w = min(1.0, float(count) / self.full_trust)
-            return w * float(mean) + (1 - w) * base
-        return base
+        slot = self._slot.get((ts.day_of_week, ts.hour))
+        if slot is None:
+            return base
+        mean, count = slot
+        w = min(1.0, count / self.full_trust)
+        return w * mean + (1 - w) * base
 
     def predict(self, start: datetime, hours: int = 24) -> list["ForecastPoint"]:
         first = pd.Timestamp(start).floor("h")
