@@ -49,7 +49,13 @@ def cmd_seed(args: argparse.Namespace) -> int:
 def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
-    uvicorn.run("smartlocker.api:app", host=args.host, port=args.port, reload=args.reload)
+    uvicorn.run(
+        "smartlocker.api:create_app",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        reload=args.reload,
+    )
     return 0
 
 
