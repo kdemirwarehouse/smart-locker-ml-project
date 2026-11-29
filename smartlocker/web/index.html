@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Locker – Teslimat Dolabı Yönetimi</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1 id="locker-name">Smart Locker</h1>
+        <p>Yurt ve ofis teslimat dolabı yönetimi</p>
+      </div>
+    </div>
+    <span id="demo-badge" class="badge" hidden>DEMO</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Görünümler">
+    <button role="tab" data-tab="courier" aria-selected="true">1 · Kurye (simülatör)</button>
+    <button role="tab" data-tab="recipient" aria-selected="false">2 · Alıcı ekranı</button>
+    <button role="tab" data-tab="operator" aria-selected="false">3 · Görevli paneli</button>
+  </nav>
+
+  <main>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
