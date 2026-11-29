@@ -70,3 +70,5 @@ def create_app(settings: Optional[Settings] = None, service: Optional[LockerServ
 
     if WEB_DIR.exists():
         app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+
+    return app
