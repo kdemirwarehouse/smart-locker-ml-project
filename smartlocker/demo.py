@@ -1,0 +1,37 @@
+"""Uçtan uca demo: paket bırak -> göz ata -> teslim al -> doluluk ve geçmiş güncellenir."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable, Optional
+
+from .errors import InvalidPickupCodeError
+from .models import EventType, Size
+from .service import LockerService
+
+Say = Callable[[str], None]
+
+
+@dataclass
+class DemoSummary:
+    first_compartment: str
+    first_code: str
+    fallback_compartment: Optional[str]
+    fallback_reason: Optional[str]
+    occupancy_after_fill: float
+    occupancy_after_pickup: float
+
+
+def _occupancy_line(service: LockerService) -> str:
+    occ = service.occupancy()
+    parts = ", ".join(f"{s.size.value}: {s.occupied}/{s.total}" for s in occ.by_size)
+    return f"Doluluk %{occ.rate * 100:.0f} ({occ.occupied}/{occ.total}) | {parts}"
+
+
+def run_walkthrough(service: LockerService, say: Say = print) -> DemoSummary:
+    """Senaryoyu verilen servis üzerinde çalıştırır ve adımları `say` ile anlatır."""
+    say("== 1. Kurye S boy paket bırakır ==")
+    first = service.drop_off("DEMO-0001", Size.S, "Ayşe Yılmaz", "+90 555 000 00 01")
+    say(f"Atanan göz: {first.compartment.id} | teslim kodu: {first.parcel.pickup_code}")
+    say(f"SMS: {service.notifier.recent(1)[0].message}" if service.notifier else "SMS: (kapalı)")
+    say(_occupancy_line(service))
