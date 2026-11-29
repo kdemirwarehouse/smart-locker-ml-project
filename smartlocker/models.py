@@ -65,3 +65,25 @@ class Parcel:
     status: ParcelStatus = ParcelStatus.STORED
     picked_up_at: Optional[datetime] = None
     id: Optional[int] = None
+
+
+class EventType(str, Enum):
+    DROP_OFF = "drop_off"
+    FALLBACK_ASSIGN = "fallback_assign"  # önerilen göz doluydu, alternatif atandı
+    PICKUP = "pickup"
+    PICKUP_FAILED = "pickup_failed"
+    OPERATOR_REMOVE = "operator_remove"
+    COMPARTMENT_DISABLED = "compartment_disabled"
+    COMPARTMENT_ENABLED = "compartment_enabled"
+
+
+@dataclass
+class Event:
+    """İşlem geçmişindeki tek kayıt (denetim izi)."""
+
+    ts: datetime
+    type: EventType
+    detail: str = ""
+    parcel_id: Optional[int] = None
+    compartment_id: Optional[str] = None
+    id: Optional[int] = None
