@@ -259,3 +259,18 @@ class LockerService:
                 )
             )
         return comp
+
+    def history(
+        self,
+        limit: int = 100,
+        types: Optional[list[EventType]] = None,
+        parcel_id: Optional[int] = None,
+    ) -> list[Event]:
+        return self.store.list_events(limit=limit, types=types, parcel_id=parcel_id)
+
+    def parcels(self, status: Optional[ParcelStatus] = None) -> list[Parcel]:
+        return self.store.list_parcels(status)
+
+    def reset(self) -> None:
+        """Demo/test için tüm kayıtları sıfırlar."""
+        self.store.reset(self.layout.build_compartments())
