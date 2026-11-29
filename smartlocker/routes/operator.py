@@ -70,3 +70,33 @@ def notifications(limit: int = Query(20, ge=1, le=100), service=Depends(get_serv
     if service.notifier is None or not hasattr(service.notifier, "recent"):
         return []
     return service.notifier.recent(limit)
+
+
+_KINDS = {
+    "all": [EventType.DROP_OFF, EventType.PICKUP],
+    "drop_off": [EventType.DROP_OFF],
+    "pickup": [EventType.PICKUP],
+}
+
+
+@router.get("/forecast", response_model=ForecastOut)
+def forecast(
+    kind: Literal["all", "drop_off", "pickup"] = "all",
+    hours: int = Query(24, ge=1, le=168),
+    service=Depends(get_service),
+):
+    """Önümüzdeki saatler için beklenen kiosk yoğunluğu. Geçmiş yetersizse `ready=false`."""
+    now = service.clock()
+    times = service.store.all_event_times(_KINDS[kind])
+    fc = forecast_busy_hours(times, now, hours=hours)
+    bt = backtest(times, now) if fc.ready else None
+    return ForecastOut(
+        ready=fc.ready,
+        kind=kind,
+        history_days=fc.history_days,
+        min_days=fc.min_days,
+        message=fc.message,
+        points=fc.points,
+        peak_hours=fc.peak_hours,
+        backtest=BacktestOut.model_validate(bt) if bt else None,
+    )
