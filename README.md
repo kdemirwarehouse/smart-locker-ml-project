@@ -28,3 +28,22 @@ Yurt ve ofislerde kargo genellikle danışmada birikir: görevli elle kayıt tut
 | **Görevli** | Panelden izler | Canlı doluluk, geciken paketler, denetim izi, yoğun saat tahmini |
 
 Hedef: **yurtlar**, **ofis binaları**, siteler ve kampüsler. Ayrıntı: [docs/PRODUCT.md](docs/PRODUCT.md).
+
+## Hızlı başlangıç
+
+```bash
+git clone https://github.com/kdemirwarehouse/smart-locker-ml-project.git
+cd smart-locker-ml-project
+pip install -e .
+smartlocker serve            # http://127.0.0.1:8000
+```
+
+Açılışta 21 günlük örnek geçmiş üretilir. Görevli anahtarı demo modunda `demo`.
+
+Docker ile:
+
+```bash
+docker compose up --build    # http://localhost:8000
+```
+
+Sadece terminalde görmek isterseniz: `smartlocker demo`.
