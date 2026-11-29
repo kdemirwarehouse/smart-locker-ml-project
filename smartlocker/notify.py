@@ -38,3 +38,12 @@ class OutboxNotifier:
 
     def clear(self) -> None:
         self._items.clear()
+
+
+def dropoff_message(parcel: Parcel) -> str:
+    deadline = parcel.hold_until.strftime("%d.%m.%Y %H:%M")
+    return (
+        f"Merhaba {parcel.recipient_name}, {parcel.tracking_no} numaralı paketiniz "
+        f"{parcel.compartment_id} numaralı göze bırakıldı. Teslim kodunuz: "
+        f"{parcel.pickup_code}. Son alım zamanı: {deadline}."
+    )
