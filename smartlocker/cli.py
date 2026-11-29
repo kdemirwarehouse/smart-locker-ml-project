@@ -44,3 +44,41 @@ def cmd_seed(args: argparse.Namespace) -> int:
         print(f"Geriye dönük test: MAE {bt.mae_model:.2f} (baz çizgi {bt.mae_baseline:.2f}, "
               f"iyileşme %{bt.improvement * 100:.0f})")
     return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    uvicorn.run("smartlocker.api:app", host=args.host, port=args.port, reload=args.reload)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="smartlocker", description="Smart Locker yönetimi")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("demo", help="Terminalde uçtan uca demo senaryosu").set_defaults(func=cmd_demo)
+
+    seed = sub.add_parser("seed", help="Simüle edilmiş işlem geçmişi üretir")
+    seed.add_argument("--db", default="smartlocker.db", help="SQLite dosyası")
+    seed.add_argument("--days", type=int, default=28)
+    seed.add_argument("--daily", type=float, default=22.0, help="Günlük ortalama paket")
+    seed.add_argument("--seed", type=int, default=42)
+    seed.set_defaults(func=cmd_seed)
+
+    serve = sub.add_parser("serve", help="Web arayüzü ve API'yi başlatır")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--reload", action="store_true")
+    serve.set_defaults(func=cmd_serve)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    _utf8_stdout()
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
