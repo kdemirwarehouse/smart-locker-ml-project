@@ -63,3 +63,64 @@ def _pickup_time(dropped_at: datetime, rng: np.random.Generator) -> datetime:
 def _size_for(rng: np.random.Generator) -> Size:
     sizes = list(SIZE_MIX)
     return sizes[int(rng.choice(len(sizes), p=list(SIZE_MIX.values())))]
+
+
+def simulate_history(
+    service: LockerService,
+    end: datetime,
+    days: int = 28,
+    daily_parcels: float = 22.0,
+    seed: int = 42,
+) -> SimulationStats:
+    """`end` anından geriye `days` gün boyunca saat saat işlem üretir.
+
+    Servisin saati ve bildirimcisi simülasyon süresince geçici olarak değiştirilir.
+    """
+    rng = np.random.default_rng(seed)
+    end = end.replace(minute=0, second=0, microsecond=0)
+    start = end - timedelta(days=days)
+    clock = SimClock(start)
+    stats = SimulationStats(days=days)
+    saved_clock, saved_notifier = service.clock, service.notifier
+    service.clock, service.notifier = clock, None
+    scheduled: list[tuple[datetime, str]] = []  # (alınma zamanı, kod)
+    total_weight = sum(DROP_WEIGHTS.values())
+    counter = 0
+    try:
+        hour = start
+        while hour < end:
+            clock.now = hour
+            # 1) planlanmış teslim almalar
+            due = [item for item in scheduled if item[0] <= hour]
+            scheduled = [item for item in scheduled if item[0] > hour]
+            for at, code in sorted(due):
+                clock.now = at
+                service.pick_up(code)
+                stats.picked_up += 1
+            clock.now = hour
+            # 2) saatlik kurye bırakmaları (Poisson)
+            lam = daily_parcels * DAY_FACTORS[hour.weekday()] * DROP_WEIGHTS.get(hour.hour, 0.0) / total_weight
+            for _ in range(int(rng.poisson(lam))):
+                clock.now = hour + timedelta(minutes=int(rng.integers(0, 60)))
+                counter += 1
+                name = f"{FIRST_NAMES[int(rng.integers(len(FIRST_NAMES)))]} {LAST_NAMES[int(rng.integers(len(LAST_NAMES)))]}"
+                try:
+                    result = service.drop_off(f"SIM{counter:06d}", _size_for(rng), name)
+                except LockerFullError:
+                    stats.rejected_full += 1
+                    continue
+                stats.dropped += 1
+                stats.fallbacks += int(result.assignment.fallback)
+                if rng.random() < 0.94:  # ~%6 saklama süresi içinde hiç alınmaz
+                    scheduled.append((_pickup_time(clock.now, rng), result.parcel.pickup_code))
+            # 3) görevli süresi dolanları temizler (günde bir, 09:00)
+            clock.now = hour
+            if hour.hour == 9:
+                for parcel in service.overdue_parcels():
+                    service.operator_remove(parcel.id)
+                    stats.removed += 1
+                    scheduled = [item for item in scheduled if item[1] != parcel.pickup_code]
+            hour += timedelta(hours=1)
+    finally:
+        service.clock, service.notifier = saved_clock, saved_notifier
+    return stats
