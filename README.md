@@ -182,3 +182,11 @@ Bu bir **çalışan MVP/pilot adayıdır**; donanım ve gerçek SMS henüz bağl
 | QR ile teslim, çok lokasyon, PostgreSQL | ⏳ |
 
 Tam liste ve pilot planı: [docs/PRODUCT.md](docs/PRODUCT.md).
+
+## Datathon çalışması
+
+Projenin çıkış noktası, paketin 24 saat içinde alınıp alınmayacağını tahmin eden bir datathon çalışmasıdır (RF / LR / XGBoost topluluğu, F1 ≈ 0.75). Notebook ve veri [`datathon/`](datathon/) klasöründedir. Sıradaki adım, bu "alınmama riski" modelini gerçek işlem geçmişiyle eğitip görevliye *hangi paketin gecikeceğini* önceden göstermektir.
+
+## Lisans ve yazar
+
+Apache-2.0 — bkz. [LICENSE](LICENSE). **Kadir** · demirabdulkadir04@gmail.com
