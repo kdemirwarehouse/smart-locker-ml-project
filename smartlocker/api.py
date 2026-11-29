@@ -48,3 +48,5 @@ def create_app(settings: Optional[Settings] = None, service: Optional[LockerServ
     app.state.service = service
     app.state.clock = clock
     app.include_router(public.router)
+
+    app.include_router(operator.router)
