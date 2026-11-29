@@ -47,3 +47,30 @@ docker compose up --build    # http://localhost:8000
 ```
 
 Sadece terminalde görmek isterseniz: `smartlocker demo`.
+
+## Demo senaryosu (2 dakika)
+
+Web arayüzünde (`http://127.0.0.1:8000`):
+
+1. **Kurye** sekmesi → bir S paket bırakın. Göz atanır, alıcıya SMS gider (demo kodu ekranda).
+2. **Alıcı ekranı** → "Alıcı ekranına geç" ile kodu girin → göz açılır. Doluluk ve işlem geçmişi anında güncellenir.
+3. Sayfanın altındaki **"S gözleri doldur"** → tekrar S paket bırakın. Önerilen göz doludur; sistem **alternatif göz** atar ve nedenini gösterir.
+4. **Görevli paneli** → ızgara, işlem geçmişi ve **yoğun saat tahmini**. "Saati 49 saat ileri al" ile süresi dolan paketleri görün ve gözden çıkarın.
+
+| Kurye · alternatif atama | Alıcı ekranı |
+|---|---|
+| <img src="docs/img/courier-fallback.png" width="380" alt="S gözler dolu, M01 öneriliyor"> | <img src="docs/img/recipient.png" width="380" alt="Alıcı kod ekranı"> |
+
+Aynı senaryo terminalde (`smartlocker demo`):
+
+```text
+== 2. S gözleri dolar; yeni S paket için önerilen göz kalmaz ==
+Doluluk %50 (12/24) | S: 12/12, M: 0/8, L: 0/4
+Önizleme: S yerine M01 önerilecek -> S boyutlu gözler dolu; paket bir üst boy M gözüne (M01) atandı.
+Atanan göz: M01 (alternatif: True)
+
+== 3. Alıcı ekranında teslim alma ==
+Yanlış kod: Teslim kodu geçersiz veya paket zaten alınmış.
+Kod doğru: S01 açıldı, paket teslim edildi.
+Doluluk %50 (12/24) | S: 11/12, M: 1/8, L: 0/4
+```
