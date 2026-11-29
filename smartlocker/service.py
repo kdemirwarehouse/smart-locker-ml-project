@@ -237,3 +237,25 @@ class LockerService:
                 )
             )
         return parcel
+
+    def set_compartment_enabled(self, compartment_id: str, enabled: bool) -> Compartment:
+        """Arızalı gözü servis dışı bırakır (veya geri açar). Dolu göze dokunulamaz."""
+        now = self.clock()
+        with self.store.transaction():
+            comp = self.store.get_compartment(compartment_id)
+            if comp is None:
+                raise NotFoundError(f"{compartment_id} numaralı göz bulunamadı.")
+            if comp.status is CompartmentStatus.OCCUPIED:
+                raise InvalidStateError("Dolu göz servis dışı bırakılamaz.")
+            comp.status = CompartmentStatus.FREE if enabled else CompartmentStatus.OUT_OF_SERVICE
+            self.store.update_compartment(comp.id, comp.status, None)
+            self.store.add_event(
+                Event(
+                    now,
+                    EventType.COMPARTMENT_ENABLED if enabled else EventType.COMPARTMENT_DISABLED,
+                    f"{comp.id} {'servise alındı' if enabled else 'servis dışı bırakıldı'}",
+                    None,
+                    comp.id,
+                )
+            )
+        return comp
