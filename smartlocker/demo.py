@@ -35,3 +35,15 @@ def run_walkthrough(service: LockerService, say: Say = print) -> DemoSummary:
     say(f"Atanan göz: {first.compartment.id} | teslim kodu: {first.parcel.pickup_code}")
     say(f"SMS: {service.notifier.recent(1)[0].message}" if service.notifier else "SMS: (kapalı)")
     say(_occupancy_line(service))
+
+    say("\n== 2. S gözleri dolar; yeni S paket için önerilen göz kalmaz ==")
+    s_total = next(s.total for s in service.occupancy().by_size if s.size is Size.S)
+    for n in range(2, s_total + 1):
+        service.drop_off(f"DEMO-{n:04d}", Size.S, f"Alıcı {n}")
+    after_fill = service.occupancy()
+    say(_occupancy_line(service))
+    preview = service.preview_assignment(Size.S)
+    say(f"Önizleme: S yerine {preview.compartment.id} önerilecek -> {preview.reason}")
+    extra = service.drop_off(f"DEMO-{s_total + 1:04d}", Size.S, "Mehmet Kaya")
+    say(f"Atanan göz: {extra.compartment.id} (alternatif: {extra.assignment.fallback})")
+    say(_occupancy_line(service))
