@@ -94,6 +94,23 @@ initializers.push(async () => {
   setInterval(() => { if (!document.hidden) refreshAll(); }, 5000);
 });
 
+async function renderSummary() {
+  const occ = await api("/api/occupancy");
+  $("#occ-rate").textContent = `%${Math.round(occ.rate * 100)}`;
+  const rows = occ.by_size.map((s) => {
+    const usable = s.total - s.out_of_service;
+    const pct = usable ? Math.round((s.occupied / usable) * 100) : 0;
+    return el("div", { class: "bar-row" },
+      el("b", {}, s.size),
+      el("div", { class: "bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100,
+                  "aria-valuenow": pct, "aria-label": `${s.size} boy doluluk` },
+        el("span", { class: pct >= 90 ? "hot" : "", style: `width:${pct}%` })),
+      el("span", { class: "count" }, `${s.occupied}/${s.total}`));
+  });
+  $("#occ-bars").replaceChildren(...rows);
+}
+refreshers.push(renderSummary);
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
