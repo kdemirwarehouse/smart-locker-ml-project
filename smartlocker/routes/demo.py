@@ -44,3 +44,11 @@ def fill(size: Size, service=Depends(get_service)):
         except LockerFullError:
             break
     return {"filled": filled, "size": size.value}
+
+
+@router.post("/seed")
+def seed(request: Request, days: int = Query(21, ge=1, le=90), service=Depends(get_service)):
+    """Boş dolapta `days` günlük gerçekçi geçmiş üretir (tahmin için)."""
+    _reset_all(request, service)
+    stats = simulate_history(service, service.clock(), days=days)
+    return stats.__dict__
