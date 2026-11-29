@@ -94,3 +94,29 @@ def test_reset_clears_everything(store):
     assert store.list_events() == []
     assert store.get_compartment("S01").status is CompartmentStatus.FREE
     assert store.add_parcel(make_parcel()).id == 1
+
+
+def test_concurrent_reads_never_return_corrupted_rows(store):
+    """Tek bağlantı thread'ler arasında paylaşılır; satırlar kilit altında okunmazsa
+    iç içe geçen sorgular IndexError/TypeError üretir (CI'da Python 3.12'de görüldü)."""
+    import threading
+
+    for _ in range(20):
+        store.add_event(Event(T0, EventType.PICKUP_FAILED, "x"))
+    errors = []
+
+    def work():
+        for _ in range(200):
+            try:
+                assert len(store.list_events(limit=5, types=[EventType.PICKUP_FAILED])) == 5
+                assert len(store.list_compartments()) == 24
+                assert store.count_events(EventType.PICKUP_FAILED, T0) == 20
+            except Exception as exc:  # noqa: BLE001
+                errors.append(repr(exc))
+
+    threads = [threading.Thread(target=work) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
