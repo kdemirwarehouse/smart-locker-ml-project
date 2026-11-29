@@ -208,3 +208,32 @@ class LockerService:
             out_of_service=sum(s.out_of_service for s in by_size),
             by_size=by_size,
         )
+
+    def overdue_parcels(self) -> list[Parcel]:
+        """Saklama süresi dolmuş, hâlâ dolapta bekleyen paketler."""
+        now = self.clock()
+        stored = self.store.list_parcels(ParcelStatus.STORED)
+        return sorted((p for p in stored if p.hold_until < now), key=lambda p: p.hold_until)
+
+    def operator_remove(self, parcel_id: int) -> Parcel:
+        """Görevli, süresi dolan paketi gözden alır ve gözü boşaltır."""
+        now = self.clock()
+        with self.store.transaction():
+            parcel = self.store.get_parcel(parcel_id)
+            if parcel is None:
+                raise NotFoundError(f"{parcel_id} numaralı paket bulunamadı.")
+            if parcel.status is not ParcelStatus.STORED:
+                raise InvalidStateError("Paket zaten dolaptan çıkarılmış.")
+            parcel.status = ParcelStatus.REMOVED
+            self.store.update_parcel(parcel)
+            self.store.update_compartment(parcel.compartment_id, CompartmentStatus.FREE, None)
+            self.store.add_event(
+                Event(
+                    now,
+                    EventType.OPERATOR_REMOVE,
+                    f"{parcel.tracking_no} görevli tarafından alındı ({parcel.compartment_id})",
+                    parcel.id,
+                    parcel.compartment_id,
+                )
+            )
+        return parcel
