@@ -1,0 +1,37 @@
+"""Kiosk (herkese açık) uçlar: durum, önizleme, paket bırakma, teslim alma."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+
+from .. import __version__
+from ..allocator import Assignment
+from ..deps import get_service, get_settings, require_courier
+from ..models import Size
+from ..schemas import (
+    AssignmentOut,
+    CompartmentOut,
+    DropOffOut,
+    DropOffRequest,
+    OccupancyOut,
+    PickupOut,
+    PickupRequest,
+)
+
+router = APIRouter(prefix="/api", tags=["kiosk"])
+
+
+@router.get("/health")
+def health(settings=Depends(get_settings)):
+    return {"status": "ok", "version": __version__, "demo": settings.demo}
+
+
+@router.get("/config")
+def config(service=Depends(get_service), settings=Depends(get_settings)):
+    return {
+        "name": service.layout.name,
+        "hold_hours": service.layout.hold_hours,
+        "sizes": [s.value for s in Size],
+        "demo": settings.demo,
+        "courier_key_required": settings.courier_key is not None,
+    }
