@@ -194,3 +194,17 @@ class LockerService:
             unlock_at = failures[-1].ts + LOCK_WINDOW
             retry = max(1, int((unlock_at - now).total_seconds()))
             raise KioskLockedError(retry)
+
+    def occupancy(self) -> Occupancy:
+        compartments = self.store.list_compartments()
+        by_size = []
+        for size in Size:
+            group = [c for c in compartments if c.size is size]
+            by_size.append(_size_occupancy(size, group))
+        return Occupancy(
+            total=len(compartments),
+            occupied=sum(s.occupied for s in by_size),
+            free=sum(s.free for s in by_size),
+            out_of_service=sum(s.out_of_service for s in by_size),
+            by_size=by_size,
+        )
