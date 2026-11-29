@@ -52,3 +52,10 @@ def seed(request: Request, days: int = Query(21, ge=1, le=90), service=Depends(g
     _reset_all(request, service)
     stats = simulate_history(service, service.clock(), days=days)
     return stats.__dict__
+
+
+@router.post("/advance")
+def advance(request: Request, hours: int = Query(24, ge=1, le=240)):
+    """Demo saatini ileri alır; saklama süresi dolan paketler 'geciken' olur."""
+    request.app.state.clock.advance(hours=hours)
+    return {"offset_hours": request.app.state.clock.offset.total_seconds() / 3600}
