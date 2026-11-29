@@ -108,3 +108,31 @@ smartlocker seed --days 28     # simüle geçmiş üret, tahmin ve geriye dönü
 ```
 
 Yöntem ve sınırlar: [docs/FORECAST.md](docs/FORECAST.md).
+
+## Mimari
+
+İş kuralları web'den bağımsızdır; aynı çekirdek CLI, simülatör, testler ve HTTP API tarafından kullanılır.
+
+```
+Web arayüzü / CLI  →  FastAPI (routes)  →  LockerService  →  allocator · SQLite store · notifier
+                                                    ↑
+                                     forecast.py (olay geçmişini okur)
+```
+
+```
+smartlocker/
+├── models.py · errors.py · config.py     alan modeli, hatalar, ayarlar
+├── allocator.py                          boyuta göre göz seçimi + alternatif atama
+├── service.py                            iş kuralları (bırakma, alma, doluluk, geciken, kilit)
+├── storage.py                            SQLite (thread-safe, transaction)
+├── notify.py                             bildirim arayüzü (SMS/WhatsApp takılabilir)
+├── forecast.py · simulate.py             yoğun saat tahmini · gerçekçi geçmiş simülatörü
+├── api.py · routes/ · schemas.py         FastAPI uygulaması
+├── web/                                  bağımlılıksız arayüz (HTML/CSS/JS)
+└── cli.py · demo.py                      smartlocker serve | demo | seed
+tests/                                    74 test (servis, API, tahmin, simülatör, eşzamanlılık)
+docs/                                     mimari, API, tahmin, ürün notları
+datathon/                                 ilk ML çalışması (notebook + veri)
+```
+
+Ayrıntı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API.md](docs/API.md)
