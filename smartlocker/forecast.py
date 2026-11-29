@@ -1,0 +1,40 @@
+"""Yoğun saat tahmini.
+
+Yaklaşım: (haftanın günü, saat) bazlı mevsimsel profil. Her slotun ortalaması,
+gözlem sayısı az olduğunda saat-ortalamasına doğru çekilir (shrinkage). Model
+açıklanabilir, hızlı ve küçük veride kararlıdır. Yeterli geçmiş yoksa tahmin
+üretmeyi reddeder.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Iterable, Optional
+
+import numpy as np
+import pandas as pd
+
+MIN_HISTORY_DAYS = 7
+FULL_TRUST_OBSERVATIONS = 4  # bir slot için bu kadar hafta gözlem varsa tam güven
+
+
+@dataclass(frozen=True)
+class ForecastPoint:
+    ts: datetime
+    expected: float
+
+
+def hourly_series(timestamps: Iterable[datetime], until: datetime) -> pd.Series:
+    """İlk olayın gününün 00:00'ından `until` öncesindeki son tamamlanmış saate kadar,
+    boş saatler 0 olacak şekilde saatlik olay sayısı."""
+    idx = pd.DatetimeIndex(list(timestamps))
+    if len(idx) == 0:
+        return pd.Series(dtype=float)
+    start = idx.min().normalize()
+    end = pd.Timestamp(until).floor("h") - pd.Timedelta(hours=1)
+    if end < start:
+        return pd.Series(dtype=float)
+    counts = idx.floor("h").value_counts()
+    full = pd.date_range(start, end, freq="h")
+    return counts.reindex(full, fill_value=0).astype(float).sort_index()
