@@ -141,3 +141,75 @@ class Store:
             "UPDATE compartments SET status = ?, parcel_id = ? WHERE id = ?",
             (status.value, parcel_id, compartment_id),
         )
+
+    # --- paketler ---------------------------------------------------------------
+
+    @staticmethod
+    def _parcel(row: sqlite3.Row) -> Parcel:
+        return Parcel(
+            id=row["id"],
+            tracking_no=row["tracking_no"],
+            recipient_name=row["recipient_name"],
+            recipient_phone=row["recipient_phone"],
+            size=Size(row["size"]),
+            compartment_id=row["compartment_id"],
+            pickup_code=row["pickup_code"],
+            status=ParcelStatus(row["status"]),
+            dropped_at=_dt(row["dropped_at"]),
+            hold_until=_dt(row["hold_until"]),
+            picked_up_at=_dt(row["picked_up_at"]),
+        )
+
+    def add_parcel(self, parcel: Parcel) -> Parcel:
+        cur = self._execute(
+            "INSERT INTO parcels (tracking_no, recipient_name, recipient_phone, size,"
+            " compartment_id, pickup_code, status, dropped_at, hold_until, picked_up_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                parcel.tracking_no,
+                parcel.recipient_name,
+                parcel.recipient_phone,
+                parcel.size.value,
+                parcel.compartment_id,
+                parcel.pickup_code,
+                parcel.status.value,
+                _iso(parcel.dropped_at),
+                _iso(parcel.hold_until),
+                _iso(parcel.picked_up_at),
+            ),
+        )
+        parcel.id = cur.lastrowid
+        return parcel
+
+    def get_parcel(self, parcel_id: int) -> Optional[Parcel]:
+        row = self._execute("SELECT * FROM parcels WHERE id = ?", (parcel_id,)).fetchone()
+        return self._parcel(row) if row else None
+
+    def update_parcel(self, parcel: Parcel) -> None:
+        self._execute(
+            "UPDATE parcels SET status = ?, picked_up_at = ? WHERE id = ?",
+            (parcel.status.value, _iso(parcel.picked_up_at), parcel.id),
+        )
+
+    def find_stored_by_code(self, code: str) -> Optional[Parcel]:
+        row = self._execute(
+            "SELECT * FROM parcels WHERE pickup_code = ? AND status = ?",
+            (code, ParcelStatus.STORED.value),
+        ).fetchone()
+        return self._parcel(row) if row else None
+
+    def find_stored_by_tracking(self, tracking_no: str) -> Optional[Parcel]:
+        row = self._execute(
+            "SELECT * FROM parcels WHERE tracking_no = ? AND status = ?",
+            (tracking_no, ParcelStatus.STORED.value),
+        ).fetchone()
+        return self._parcel(row) if row else None
+
+    def list_parcels(self, status: Optional[ParcelStatus] = None) -> list[Parcel]:
+        if status is None:
+            rows = self._execute("SELECT * FROM parcels ORDER BY id DESC").fetchall()
+        else:
+            rows = self._execute(
+                "SELECT * FROM parcels WHERE status = ? ORDER BY id DESC", (status.value,)
+            ).fetchall()
+        return [self._parcel(r) for r in rows]
