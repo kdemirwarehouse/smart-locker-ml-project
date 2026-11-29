@@ -68,8 +68,12 @@ function toast(message, kind = "ok") {
 const fmtTime = (iso) =>
   new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+const VIEWS = ["courier", "recipient", "operator"];
+const viewFromHash = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "courier");
+
 function showView(view) {
   state.view = view;
+  if (location.hash.slice(1) !== view) history.replaceState(null, "", `#${view}`);
   for (const tab of $$("[data-tab]")) tab.setAttribute("aria-selected", String(tab.dataset.tab === view));
   for (const node of $$("[data-view]")) node.hidden = node.dataset.view !== view;
   if (view === "recipient") $("#demo-sms").hidden = !state.config?.demo;
@@ -90,7 +94,8 @@ initializers.push(async () => {
   $("#locker-name").textContent = state.config.name;
   $("#demo-badge").hidden = !state.config.demo;
   $("#demo-tools").hidden = !state.config.demo;
-  showView("courier");
+  showView(viewFromHash());
+  window.addEventListener("hashchange", () => showView(viewFromHash()));
   setInterval(() => { if (!document.hidden) refreshAll(); }, 5000);
 });
 
