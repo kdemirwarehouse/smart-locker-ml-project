@@ -50,3 +50,6 @@ def create_app(settings: Optional[Settings] = None, service: Optional[LockerServ
     app.include_router(public.router)
 
     app.include_router(operator.router)
+
+    if settings.demo:
+        app.include_router(demo.router)
