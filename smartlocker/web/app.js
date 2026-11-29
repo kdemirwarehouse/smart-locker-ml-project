@@ -392,6 +392,75 @@ initializers.push(() => {
 });
 refreshers.push(() => (state.view === "operator" ? renderHistory() : null));
 
+const KIND_LABEL = { all: "Tümü", drop_off: "Bırakma", pickup: "Teslim alma" };
+const hourLabel = (iso) => String(new Date(iso).getHours()).padStart(2, "0");
+
+function chartSvg(points, peaks) {
+  const W = 720, H = 220, pad = { l: 34, r: 8, t: 12, b: 26 };
+  const max = Math.max(1, ...points.map((p) => p.expected));
+  const top = Math.ceil(max);
+  const bw = (W - pad.l - pad.r) / points.length;
+  const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / top);
+  const peakSet = new Set(peaks.map((p) => p.ts));
+  const ns = "http://www.w3.org/2000/svg";
+  const s = (tag, attrs = {}, ...kids) => {
+    const n = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  };
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img",
+    "aria-label": "Önümüzdeki 24 saat için beklenen işlem sayısı" });
+  for (let v = 0; v <= top; v += Math.max(1, Math.ceil(top / 4))) {
+    svg.append(s("line", { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v) }),
+               s("text", { x: pad.l - 6, y: y(v) + 4, "text-anchor": "end" }, String(v)));
+  }
+  points.forEach((p, i) => {
+    const x = pad.l + i * bw;
+    const h = (H - pad.t - pad.b) * (p.expected / top);
+    svg.append(s("rect", { x: x + 2, y: y(p.expected), width: bw - 4, height: Math.max(h, 0),
+      rx: 3, class: "bar-fc" + (peakSet.has(p.ts) ? " peak" : "") },
+      s("title", {}, `${hourLabel(p.ts)}:00 · beklenen ${p.expected.toFixed(1)} işlem`)));
+    if (i % 3 === 0) svg.append(s("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle" }, hourLabel(p.ts)));
+  });
+  return svg;
+}
+
+async function renderForecast() {
+  const box = $("#forecast");
+  try {
+    const fc = await api(`/api/operator/forecast?kind=${state.forecastKind}`, { operator: true });
+    if (!fc.ready) {
+      const pct = Math.min(100, Math.round((fc.history_days / fc.min_days) * 100));
+      box.replaceChildren(
+        el("p", {}, fc.message),
+        el("div", { class: "progress", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100 },
+          el("span", { style: `width:${pct}%` })),
+        el("p", { class: "hint" }, "Yeterli geçmiş oluşunca yoğun saatler otomatik tahmin edilir. Demo için “28 günlük geçmiş üret” düğmesini kullanın."));
+      return;
+    }
+    const q = fc.backtest;
+    box.replaceChildren(
+      chartSvg(fc.points, fc.peak_hours),
+      el("div", { class: "peaks" }, el("b", {}, "En yoğun saatler:"),
+        ...fc.peak_hours.map((p) => el("span", { class: "chip warn" }, `${hourLabel(p.ts)}:00 (~${p.expected.toFixed(1)})`))),
+      el("p", { class: "quality" }, fc.message, q
+        ? ` Geriye dönük test (son ${q.holdout_hours / 24} gün): ortalama hata ${q.mae_model.toFixed(2)}, düz ortalamaya göre %${Math.round(q.improvement * 100)} daha iyi.`
+        : ""));
+  } catch (err) { box.replaceChildren(el("p", { class: "empty" }, err.message)); }
+}
+
+initializers.push(() => {
+  const group = $("#forecast-kind");
+  group.replaceChildren(...Object.entries(KIND_LABEL).map(([kind, label]) =>
+    el("button", { type: "button", "aria-pressed": String(kind === state.forecastKind), onclick: () => {
+      state.forecastKind = kind;
+      for (const b of group.children) b.setAttribute("aria-pressed", String(b.textContent === label));
+      renderForecast();
+    } }, label)));
+});
+refreshers.push(() => (state.view === "operator" ? renderForecast() : null));
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
