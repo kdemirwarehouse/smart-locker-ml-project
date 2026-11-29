@@ -186,6 +186,94 @@ initializers.push(() => {
   });
 });
 
+const CODE_LENGTH = 6;
+
+function setCode(value) {
+  state.code = value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+  const shown = state.code.padEnd(CODE_LENGTH, "·");
+  $("#code-display").textContent = shown;
+  $("#open-btn").disabled = state.code.length !== CODE_LENGTH;
+}
+
+function pickupMessage(text, kind) {
+  const box = $("#pickup-msg");
+  box.className = "pickup-msg" + (kind ? ` ${kind}` : "");
+  box.textContent = text;
+}
+
+let lockTimer;
+function startLockCountdown(seconds) {
+  clearInterval(lockTimer);
+  let left = seconds;
+  const tick = () => {
+    if (left <= 0) {
+      clearInterval(lockTimer);
+      $("#open-btn").disabled = state.code.length !== CODE_LENGTH;
+      pickupMessage("", "");
+      return;
+    }
+    $("#open-btn").disabled = true;
+    pickupMessage(`Çok fazla hatalı deneme. ${left} sn sonra tekrar deneyin.`, "err");
+    left -= 1;
+  };
+  tick();
+  lockTimer = setInterval(tick, 1000);
+}
+
+async function submitPickup() {
+  if (state.code.length !== CODE_LENGTH) return;
+  try {
+    const r = await api("/api/pickups", { method: "POST", body: { code: state.code } });
+    const hours = r.held_hours < 1 ? "1 saatten kısa" : `${Math.round(r.held_hours)} saat`;
+    pickupMessage(`${r.compartment_id} numaralı göz açıldı. Merhaba ${r.recipient_name}, paketinizi alabilirsiniz. (${hours} dolapta bekledi)`, "ok");
+    setCode("");
+    refreshAll();
+  } catch (err) {
+    setCode("");
+    if (err.status === 429) startLockCountdown(err.retryAfter || 60);
+    else pickupMessage(err.message, "err");
+  }
+}
+
+initializers.push(() => {
+  const pad = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"];
+  $("#keypad").replaceChildren(...pad.map((key) =>
+    el("button", {
+      type: "button",
+      class: /\d/.test(key) ? "" : "aux",
+      "aria-label": key === "C" ? "Temizle" : key === "⌫" ? "Sil" : key,
+      onclick: () => {
+        if (key === "C") setCode("");
+        else if (key === "⌫") setCode(state.code.slice(0, -1));
+        else setCode(state.code + key);
+        pickupMessage("", "");
+      },
+    }, key)));
+  $("#open-btn").addEventListener("click", submitPickup);
+  document.addEventListener("keydown", (event) => {
+    if (state.view !== "recipient" || event.target.matches("input, select, textarea, button")) return;
+    if (/^\d$/.test(event.key)) setCode(state.code + event.key);
+    else if (event.key === "Backspace") setCode(state.code.slice(0, -1));
+    else if (event.key === "Enter") submitPickup();
+  });
+  setCode("");
+});
+
+async function renderSms() {
+  if (!state.config?.demo) return;
+  const box = $("#sms-box");
+  try {
+    const [last] = await api("/api/operator/notifications?limit=1", { operator: true });
+    if (!last) { box.textContent = "Henüz SMS yok. Önce kurye ekranından bir paket bırakın."; state.lastSms = null; return; }
+    box.textContent = last.message;
+    state.lastSms = (last.message.match(/kodunuz: (\d+)/) || [])[1] || null;
+  } catch { box.textContent = "SMS'ler görevli anahtarı gerektirir."; }
+}
+refreshers.push(() => (state.view === "recipient" ? renderSms() : null));
+initializers.push(() => $("#use-sms-code").addEventListener("click", () => {
+  if (state.lastSms) setCode(state.lastSms); else toast("Gösterilecek kod yok.", "err");
+}));
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
