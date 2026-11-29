@@ -37,3 +37,9 @@ def parcels(status: Optional[ParcelStatus] = None, service=Depends(get_service))
 def overdue(service=Depends(get_service)):
     now = service.clock()
     return [_parcel_out(p, now) for p in service.overdue_parcels()]
+
+
+@router.post("/parcels/{parcel_id}/remove", response_model=ParcelOut)
+def remove_parcel(parcel_id: int, service=Depends(get_service)):
+    parcel = service.operator_remove(parcel_id)
+    return _parcel_out(parcel, service.clock())
