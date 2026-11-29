@@ -58,3 +58,28 @@ class Database:
     def query(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
         with self._lock:
             return self._conn.execute(sql, params).fetchall()
+
+    def stats(self) -> dict:
+        rows = self.query("SELECT city, category, COUNT(*) n FROM entries GROUP BY city, category")
+        total = self.query("SELECT COUNT(*) n FROM entries")[0]["n"]
+        chunks = self.query("SELECT COUNT(*) n FROM chunks")[0]["n"]
+        return {
+            "entries": total,
+            "chunks": chunks,
+            "by_city_category": {f"{r['city']}/{r['category']}": r["n"] for r in rows},
+        }
+
+    def get_entry(self, entry_id: int) -> Optional[sqlite3.Row]:
+        rows = self.query("SELECT * FROM entries WHERE id = ?", (entry_id,))
+        return rows[0] if rows else None
+
+    def entries(self, city: Optional[str] = None, category: Optional[str] = None) -> list[sqlite3.Row]:
+        clauses, params = [], []
+        if city:
+            clauses.append("city = ?")
+            params.append(city)
+        if category:
+            clauses.append("category = ?")
+            params.append(category)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        return self.query(f"SELECT * FROM entries {where} ORDER BY id", tuple(params))
