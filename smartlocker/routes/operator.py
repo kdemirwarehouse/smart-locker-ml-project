@@ -43,3 +43,13 @@ def overdue(service=Depends(get_service)):
 def remove_parcel(parcel_id: int, service=Depends(get_service)):
     parcel = service.operator_remove(parcel_id)
     return _parcel_out(parcel, service.clock())
+
+
+@router.post("/compartments/{compartment_id}/disable", response_model=CompartmentOut)
+def disable_compartment(compartment_id: str, service=Depends(get_service)):
+    return service.set_compartment_enabled(compartment_id, False)
+
+
+@router.post("/compartments/{compartment_id}/enable", response_model=CompartmentOut)
+def enable_compartment(compartment_id: str, service=Depends(get_service)):
+    return service.set_compartment_enabled(compartment_id, True)
