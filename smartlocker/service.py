@@ -182,3 +182,15 @@ class LockerService:
                 )
             )
         return PickupResult(parcel, parcel.compartment_id, now - parcel.dropped_at)
+
+    def _ensure_kiosk_unlocked(self, now: datetime) -> None:
+        """Son 5 dakikada 5 hatalı deneme olduysa ekran geçici olarak kilitlenir."""
+        failures = self.store.list_events(
+            limit=MAX_FAILED_ATTEMPTS,
+            types=[EventType.PICKUP_FAILED],
+            since=now - LOCK_WINDOW,
+        )
+        if len(failures) >= MAX_FAILED_ATTEMPTS:
+            unlock_at = failures[-1].ts + LOCK_WINDOW
+            retry = max(1, int((unlock_at - now).total_seconds()))
+            raise KioskLockedError(retry)
