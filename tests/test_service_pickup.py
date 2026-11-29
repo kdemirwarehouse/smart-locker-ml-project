@@ -80,8 +80,8 @@ def test_concurrent_pickups_with_same_code_succeed_only_once(service):
         try:
             service.pick_up(code)
             outcomes.append("ok")
-        except InvalidPickupCodeError:
-            outcomes.append("invalid")
+        except (InvalidPickupCodeError, KioskLockedError):
+            outcomes.append("rejected")  # kilit devreye girerse de reddedilir
 
     threads = [threading.Thread(target=attempt) for _ in range(8)]
     for t in threads:
@@ -89,4 +89,4 @@ def test_concurrent_pickups_with_same_code_succeed_only_once(service):
     for t in threads:
         t.join()
     assert outcomes.count("ok") == 1
-    assert outcomes.count("invalid") == 7
+    assert outcomes.count("rejected") == 7
