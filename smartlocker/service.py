@@ -155,3 +155,30 @@ class LockerService:
         self.notifier.send(
             Notification(self.clock(), to, dropoff_message(parcel), parcel.id)
         )
+
+    def pick_up(self, code: str) -> PickupResult:
+        """Alıcı ekranında teslim kodunu doğrular; göz açılır ve boşaltılır."""
+        code = (code or "").strip()
+        now = self.clock()
+        self._ensure_kiosk_unlocked(now)
+        with self.store.transaction():
+            parcel = self.store.find_stored_by_code(code) if code else None
+            if parcel is None:
+                self.store.add_event(
+                    Event(now, EventType.PICKUP_FAILED, "Geçersiz teslim kodu denemesi")
+                )
+                raise InvalidPickupCodeError()
+            parcel.status = ParcelStatus.PICKED_UP
+            parcel.picked_up_at = now
+            self.store.update_parcel(parcel)
+            self.store.update_compartment(parcel.compartment_id, CompartmentStatus.FREE, None)
+            self.store.add_event(
+                Event(
+                    now,
+                    EventType.PICKUP,
+                    f"{parcel.tracking_no} teslim alındı ({parcel.compartment_id})",
+                    parcel.id,
+                    parcel.compartment_id,
+                )
+            )
+        return PickupResult(parcel, parcel.compartment_id, now - parcel.dropped_at)
