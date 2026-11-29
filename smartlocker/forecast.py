@@ -58,3 +58,25 @@ class PeakForecaster:
         self._slot = df.groupby(["dow", "hour"])["n"].agg(["mean", "count"])
         self._hourly = df.groupby("hour")["n"].mean()
         return self
+
+    def predict_hour(self, ts: datetime) -> float:
+        if self._hourly is None:
+            return 0.0
+        ts = pd.Timestamp(ts)
+        base = float(self._hourly.get(ts.hour, 0.0))
+        key = (ts.dayofweek, ts.hour)
+        if self._slot is not None and key in self._slot.index:
+            mean, count = self._slot.loc[key]
+            w = min(1.0, float(count) / self.full_trust)
+            return w * float(mean) + (1 - w) * base
+        return base
+
+    def predict(self, start: datetime, hours: int = 24) -> list["ForecastPoint"]:
+        first = pd.Timestamp(start).floor("h")
+        return [
+            ForecastPoint(
+                (first + pd.Timedelta(hours=i)).to_pydatetime(),
+                round(self.predict_hour(first + pd.Timedelta(hours=i)), 3),
+            )
+            for i in range(hours)
+        ]
