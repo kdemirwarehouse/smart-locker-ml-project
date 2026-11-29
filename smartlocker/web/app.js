@@ -461,6 +461,17 @@ initializers.push(() => {
 });
 refreshers.push(() => (state.view === "operator" ? renderForecast() : null));
 
+async function renderNotes() {
+  const list = $("#notes");
+  try {
+    const items = await api("/api/operator/notifications?limit=5", { operator: true });
+    list.replaceChildren(...(items.length
+      ? items.map((n) => el("li", {}, el("time", {}, `${fmtTime(n.ts)} → ${n.to}`), n.message))
+      : [el("li", { class: "empty" }, "Henüz bildirim yok.")]));
+  } catch (err) { list.replaceChildren(el("li", { class: "empty" }, err.message)); }
+}
+refreshers.push(() => (state.view === "operator" ? renderNotes() : null));
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
