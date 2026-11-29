@@ -22,3 +22,19 @@ class Notifier(Protocol):
     """Gerçek SMS/WhatsApp sağlayıcıları bu arayüzü uygulayarak takılır."""
 
     def send(self, notification: Notification) -> None: ...
+
+
+class OutboxNotifier:
+    """Gönderilen bildirimleri bellekte tutar; demo ve test için yeterlidir."""
+
+    def __init__(self, maxlen: int = 100) -> None:
+        self._items: deque[Notification] = deque(maxlen=maxlen)
+
+    def send(self, notification: Notification) -> None:
+        self._items.appendleft(notification)
+
+    def recent(self, limit: int = 20) -> list[Notification]:
+        return list(self._items)[:limit]
+
+    def clear(self) -> None:
+        self._items.clear()
