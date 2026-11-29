@@ -123,3 +123,39 @@ def forecast_busy_hours(
         points=points,
         peak_hours=sorted(peaks, key=lambda p: p.ts),
     )
+
+
+@dataclass(frozen=True)
+class BacktestResult:
+    holdout_hours: int
+    mae_model: float
+    mae_baseline: float
+
+    @property
+    def improvement(self) -> float:
+        """Modelin baz çizgiye göre MAE iyileşmesi (0.25 = %25 daha az hata)."""
+        if self.mae_baseline == 0:
+            return 0.0
+        return round(1 - self.mae_model / self.mae_baseline, 4)
+
+
+def backtest(
+    timestamps: Iterable[datetime],
+    until: datetime,
+    holdout_days: int = 7,
+    min_days: int = MIN_HISTORY_DAYS,
+) -> Optional[BacktestResult]:
+    """Son `holdout_days` günü saklayıp modeli kalan geçmişle eğitir ve MAE ölçer.
+
+    Baz çizgi: tüm geçmişin saatlik ortalaması. Yeterli veri yoksa None döner.
+    """
+    series = hourly_series(timestamps, until)
+    holdout = holdout_days * 24
+    if len(series) < holdout + min_days * 24:
+        return None
+    train, test = series.iloc[:-holdout], series.iloc[-holdout:]
+    model = PeakForecaster().fit(train)
+    preds = np.array([model.predict_hour(ts) for ts in test.index])
+    mae_model = float(np.abs(preds - test.to_numpy()).mean())
+    mae_baseline = float(np.abs(train.mean() - test.to_numpy()).mean())
+    return BacktestResult(holdout, round(mae_model, 4), round(mae_baseline, 4))
