@@ -86,3 +86,19 @@ h2 { font-size: 1.1rem; margin-bottom: 4px; }
 }
 .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.summary {
+  display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; box-shadow: var(--shadow);
+}
+.summary-main { text-align: center; min-width: 96px; }
+.summary .big { font-size: 2.4rem; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.summary .label { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 24px 1fr 56px; gap: 10px; align-items: center; font-size: .9rem; }
+.bar-row b { font-weight: 700; }
+.bar-row .count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s ease; }
+.bar > span.hot { background: var(--warn); }
