@@ -80,3 +80,46 @@ class PeakForecaster:
             )
             for i in range(hours)
         ]
+
+@dataclass(frozen=True)
+class Forecast:
+    ready: bool
+    history_days: int
+    min_days: int
+    message: str
+    points: list[ForecastPoint] = field(default_factory=list)
+    peak_hours: list[ForecastPoint] = field(default_factory=list)
+
+
+def forecast_busy_hours(
+    timestamps: Iterable[datetime],
+    now: datetime,
+    hours: int = 24,
+    top_n: int = 3,
+    min_days: int = MIN_HISTORY_DAYS,
+) -> Forecast:
+    """Önümüzdeki `hours` saat için beklenen yoğunluk ve en yoğun `top_n` saat."""
+    series = hourly_series(timestamps, now)
+    history_days = len(series) // 24
+    if history_days < min_days:
+        return Forecast(
+            ready=False,
+            history_days=history_days,
+            min_days=min_days,
+            message=(
+                f"Yoğun saat tahmini için en az {min_days} günlük işlem geçmişi gerekir "
+                f"(şu an {history_days} gün)."
+            ),
+        )
+    model = PeakForecaster().fit(series)
+    start = pd.Timestamp(now).ceil("h").to_pydatetime()
+    points = model.predict(start, hours)
+    peaks = sorted(points, key=lambda p: p.expected, reverse=True)[:top_n]
+    return Forecast(
+        ready=True,
+        history_days=history_days,
+        min_days=min_days,
+        message=f"{history_days} günlük geçmişe dayalı tahmin.",
+        points=points,
+        peak_hours=sorted(peaks, key=lambda p: p.ts),
+    )
