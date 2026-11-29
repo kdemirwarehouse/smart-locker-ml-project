@@ -274,6 +274,68 @@ initializers.push(() => $("#use-sms-code").addEventListener("click", () => {
   if (state.lastSms) setCode(state.lastSms); else toast("Gösterilecek kod yok.", "err");
 }));
 
+const SIZE_LABEL = { L: "L · Büyük", M: "M · Orta", S: "S · Küçük" };
+let parcelByCompartment = {};
+let selectedCell = null;
+
+function describeCell(c) {
+  const p = parcelByCompartment[c.id];
+  if (c.status === "occupied" && p) {
+    return `${c.id}: ${p.tracking_no} · ${p.recipient_name} · bırakıldı ${fmtTime(p.dropped_at)} · son alım ${fmtTime(p.hold_until)}${p.overdue ? " (SÜRESİ DOLDU)" : ""}`;
+  }
+  if (c.status === "out_of_service") return `${c.id}: servis dışı. Tekrar açmak için göze tıklayın.`;
+  return `${c.id}: boş. Arızalıysa servis dışı bırakmak için göze tıklayın.`;
+}
+
+async function toggleCompartment(c) {
+  if (c.status === "occupied") { selectedCell = c.id; return renderGrid(); }
+  const action = c.status === "free" ? "disable" : "enable";
+  try {
+    await api(`/api/operator/compartments/${c.id}/${action}`, { method: "POST", operator: true });
+    toast(action === "disable" ? `${c.id} servis dışı bırakıldı` : `${c.id} servise alındı`);
+    refreshAll();
+  } catch (err) { toast(err.message, "err"); }
+}
+
+async function renderGrid() {
+  const comps = await api("/api/compartments");
+  try {
+    const parcels = await api("/api/operator/parcels?status=stored", { operator: true });
+    parcelByCompartment = Object.fromEntries(parcels.map((p) => [p.compartment_id, p]));
+    $("#op-status").textContent = "";
+  } catch (err) {
+    parcelByCompartment = {};
+    $("#op-status").textContent = err.status === 401 ? "Anahtar geçersiz: paket ayrıntıları gizli." : err.message;
+  }
+  const groups = ["L", "M", "S"].map((size) => {
+    const cells = comps.filter((c) => c.size === size).map((c) => {
+      const p = parcelByCompartment[c.id];
+      return el("button", {
+        type: "button",
+        class: `cell ${c.status === "occupied" ? "occupied" : c.status === "out_of_service" ? "oos" : ""}${selectedCell === c.id ? " selected" : ""}`,
+        title: describeCell(c),
+        "aria-label": describeCell(c),
+        onclick: () => { selectedCell = c.id; toggleCompartment(c); },
+      }, c.id, p?.overdue ? el("small", {}, "süresi doldu") : null);
+    });
+    return el("div", { class: "grid-group" }, el("h3", {}, SIZE_LABEL[size]), el("div", { class: "grid-cells" }, cells));
+  });
+  $("#locker-grid").replaceChildren(...groups);
+  const sel = comps.find((c) => c.id === selectedCell);
+  $("#cell-detail").textContent = sel ? describeCell(sel) : "Ayrıntı için bir göze tıklayın.";
+}
+
+initializers.push(() => {
+  const input = $("#op-key");
+  input.value = state.opKey;
+  input.addEventListener("change", () => {
+    state.opKey = input.value;
+    localStorage.setItem("opKey", state.opKey);
+    refreshAll();
+  });
+});
+refreshers.push(() => (state.view === "operator" ? renderGrid() : null));
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
