@@ -213,3 +213,56 @@ class Store:
                 "SELECT * FROM parcels WHERE status = ? ORDER BY id DESC", (status.value,)
             ).fetchall()
         return [self._parcel(r) for r in rows]
+
+    # --- olaylar ----------------------------------------------------------------
+
+    @staticmethod
+    def _event(row: sqlite3.Row) -> Event:
+        return Event(
+            id=row["id"],
+            ts=_dt(row["ts"]),
+            type=EventType(row["type"]),
+            parcel_id=row["parcel_id"],
+            compartment_id=row["compartment_id"],
+            detail=row["detail"],
+        )
+
+    def add_event(self, event: Event) -> Event:
+        cur = self._execute(
+            "INSERT INTO events (ts, type, parcel_id, compartment_id, detail)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (_iso(event.ts), event.type.value, event.parcel_id, event.compartment_id, event.detail),
+        )
+        event.id = cur.lastrowid
+        return event
+
+    def list_events(
+        self,
+        limit: int = 100,
+        types: Optional[list[EventType]] = None,
+        since: Optional[datetime] = None,
+        parcel_id: Optional[int] = None,
+    ) -> list[Event]:
+        """En yeni olaylar önce gelecek şekilde döner."""
+        clauses, params = [], []
+        if types:
+            clauses.append(f"type IN ({','.join('?' * len(types))})")
+            params += [t.value for t in types]
+        if since:
+            clauses.append("ts >= ?")
+            params.append(_iso(since))
+        if parcel_id is not None:
+            clauses.append("parcel_id = ?")
+            params.append(parcel_id)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self._execute(
+            f"SELECT * FROM events {where} ORDER BY ts DESC, id DESC LIMIT ?",
+            (*params, limit),
+        ).fetchall()
+        return [self._event(r) for r in rows]
+
+    def count_events(self, type_: EventType, since: datetime) -> int:
+        return self._execute(
+            "SELECT COUNT(*) FROM events WHERE type = ? AND ts >= ?",
+            (type_.value, _iso(since)),
+        ).fetchone()[0]
