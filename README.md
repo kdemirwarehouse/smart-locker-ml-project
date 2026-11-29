@@ -94,3 +94,17 @@ Doluluk %50 (12/24) | S: 11/12, M: 1/8, L: 0/4
 - Arızalı gözü servis dışı bırakma / geri açma
 - Filtrelenebilir, zaman damgalı işlem geçmişi (denetim izi)
 - **Yoğun saat tahmini**
+
+## Makine öğrenmesi: yoğun saat tahmini
+
+Yeterli geçmiş oluşunca (en az 7 gün) panel, önümüzdeki 24 saat için beklenen kiosk yoğunluğunu ve en yoğun 3 saati gösterir. Yetersiz geçmişte **tahmin uydurmaz**; ilerlemeyi gösterir ("3/7 gün").
+
+- **Model:** (gün, saat) mevsimsel profil; az gözlenen dilimler saat ortalamasına doğru çekilir (shrinkage). Küçük veride kararlı ve açıklanabilir.
+- **Doğrulama:** son 7 gün saklanıp MAE ölçülür ve düz ortalama baz çizgisiyle karşılaştırılır; sonuç panelde görünür.
+- **Simülasyonda sonuç:** 28 günlük simüle veride yaklaşık %35-40 daha düşük hata. Bu bir simülasyondur; gerçek veriyle sonuçlar değişir ve panel aynı testi gerçek veride yapar.
+
+```bash
+smartlocker seed --days 28     # simüle geçmiş üret, tahmin ve geriye dönük test sonucunu yazdır
+```
+
+Yöntem ve sınırlar: [docs/FORECAST.md](docs/FORECAST.md).
