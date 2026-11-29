@@ -472,6 +472,29 @@ async function renderNotes() {
 }
 refreshers.push(() => (state.view === "operator" ? renderNotes() : null));
 
+const DEMO_ACTIONS = {
+  "fill-S": () => api("/api/demo/fill?size=S", { method: "POST" }).then((r) => `${r.filled} S göz dolduruldu`),
+  "fill-M": () => api("/api/demo/fill?size=M", { method: "POST" }).then((r) => `${r.filled} M göz dolduruldu`),
+  advance: () => api("/api/demo/advance?hours=49", { method: "POST" }).then(() => "Saat 49 saat ileri alındı; süresi dolan paketler Görevli panelinde"),
+  seed: () => api("/api/demo/seed?days=28", { method: "POST" }).then((r) => `28 günlük geçmiş üretildi (${r.dropped} paket)`),
+  reset: () => api("/api/demo/reset", { method: "POST" }).then(() => "Dolap sıfırlandı"),
+};
+
+initializers.push(() => {
+  for (const btn of $$("[data-demo]")) {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        toast(await DEMO_ACTIONS[btn.dataset.demo]());
+        $("#drop-result").hidden = true;
+        state.dropShown = false;
+        await refreshAll();
+      } catch (err) { toast(err.message, "err"); }
+      btn.disabled = false;
+    });
+  }
+});
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
