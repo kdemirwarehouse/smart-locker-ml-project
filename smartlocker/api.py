@@ -67,3 +67,6 @@ def create_app(settings: Optional[Settings] = None, service: Optional[LockerServ
 
     if settings.demo and settings.seed_days > 0 and not service.store.list_events(limit=1):
         simulate_history(service, service.clock(), days=settings.seed_days)
+
+    if WEB_DIR.exists():
+        app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
