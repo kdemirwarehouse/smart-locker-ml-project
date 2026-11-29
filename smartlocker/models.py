@@ -42,3 +42,26 @@ class Compartment:
     @property
     def is_free(self) -> bool:
         return self.status is CompartmentStatus.FREE
+
+
+class ParcelStatus(str, Enum):
+    STORED = "stored"  # dolapta, alıcıyı bekliyor
+    PICKED_UP = "picked_up"  # alıcı teslim aldı
+    REMOVED = "removed"  # süresi dolduğu için görevli çıkardı
+
+
+@dataclass
+class Parcel:
+    """Dolaba bırakılan paket."""
+
+    tracking_no: str
+    recipient_name: str
+    size: Size
+    compartment_id: str
+    pickup_code: str
+    dropped_at: datetime
+    hold_until: datetime
+    recipient_phone: Optional[str] = None
+    status: ParcelStatus = ParcelStatus.STORED
+    picked_up_at: Optional[datetime] = None
+    id: Optional[int] = None
