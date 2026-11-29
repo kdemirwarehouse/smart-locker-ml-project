@@ -53,3 +53,13 @@ def disable_compartment(compartment_id: str, service=Depends(get_service)):
 @router.post("/compartments/{compartment_id}/enable", response_model=CompartmentOut)
 def enable_compartment(compartment_id: str, service=Depends(get_service)):
     return service.set_compartment_enabled(compartment_id, True)
+
+
+@router.get("/history", response_model=list[EventOut])
+def history(
+    limit: int = Query(50, ge=1, le=500),
+    type: Optional[EventType] = None,
+    parcel_id: Optional[int] = None,
+    service=Depends(get_service),
+):
+    return service.history(limit=limit, types=[type] if type else None, parcel_id=parcel_id)
