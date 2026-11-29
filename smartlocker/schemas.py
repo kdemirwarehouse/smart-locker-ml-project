@@ -96,3 +96,38 @@ class EventOut(_Out):
     detail: str
     parcel_id: Optional[int] = None
     compartment_id: Optional[str] = None
+
+
+class ForecastPointOut(_Out):
+    ts: datetime
+    expected: float
+
+
+class BacktestOut(_Out):
+    holdout_hours: int
+    mae_model: float
+    mae_baseline: float
+    improvement: float
+
+
+class ForecastOut(BaseModel):
+    ready: bool
+    kind: str
+    history_days: int
+    min_days: int
+    message: str
+    points: list[ForecastPointOut]
+    peak_hours: list[ForecastPointOut]
+    backtest: Optional[BacktestOut] = None
+
+
+class NotificationOut(_Out):
+    ts: datetime
+    to: str
+    message: str
+    parcel_id: Optional[int] = None
+
+
+class ErrorOut(BaseModel):
+    error: str
+    message: str
