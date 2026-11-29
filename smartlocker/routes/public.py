@@ -35,3 +35,13 @@ def config(service=Depends(get_service), settings=Depends(get_settings)):
         "demo": settings.demo,
         "courier_key_required": settings.courier_key is not None,
     }
+
+
+@router.get("/compartments", response_model=list[CompartmentOut])
+def compartments(service=Depends(get_service)):
+    return service.store.list_compartments()
+
+
+@router.get("/occupancy", response_model=OccupancyOut)
+def occupancy(service=Depends(get_service)):
+    return service.occupancy()
