@@ -100,3 +100,44 @@ class Store:
     def close(self) -> None:
         with self._lock:
             self._conn.close()
+
+    # --- gözler -----------------------------------------------------------------
+
+    @staticmethod
+    def _compartment(row: sqlite3.Row) -> Compartment:
+        return Compartment(
+            id=row["id"],
+            size=Size(row["size"]),
+            status=CompartmentStatus(row["status"]),
+            parcel_id=row["parcel_id"],
+        )
+
+    def seed_compartments(self, compartments: list[Compartment]) -> None:
+        """Tablo boşsa gözleri ekler; doluysa dokunmaz."""
+        with self.transaction():
+            count = self._execute("SELECT COUNT(*) FROM compartments").fetchone()[0]
+            if count:
+                return
+            for c in compartments:
+                self._execute(
+                    "INSERT INTO compartments (id, size, status, parcel_id) VALUES (?, ?, ?, ?)",
+                    (c.id, c.size.value, c.status.value, c.parcel_id),
+                )
+
+    def list_compartments(self) -> list[Compartment]:
+        rows = self._execute("SELECT * FROM compartments ORDER BY id").fetchall()
+        return [self._compartment(r) for r in rows]
+
+    def get_compartment(self, compartment_id: str) -> Optional[Compartment]:
+        row = self._execute(
+            "SELECT * FROM compartments WHERE id = ?", (compartment_id,)
+        ).fetchone()
+        return self._compartment(row) if row else None
+
+    def update_compartment(
+        self, compartment_id: str, status: CompartmentStatus, parcel_id: Optional[int]
+    ) -> None:
+        self._execute(
+            "UPDATE compartments SET status = ?, parcel_id = ? WHERE id = ?",
+            (status.value, parcel_id, compartment_id),
+        )
