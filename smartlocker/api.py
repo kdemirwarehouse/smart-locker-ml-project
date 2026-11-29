@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -34,6 +35,8 @@ ERROR_STATUS = {
 
 def create_app(settings: Optional[Settings] = None, service: Optional[LockerService] = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    if not settings.demo and not os.environ.get("LOCKER_OPERATOR_KEY"):
+        print(f"[smartlocker] LOCKER_OPERATOR_KEY tanımlı değil; bu oturum için görevli anahtarı: {settings.operator_key}")
     clock = OffsetClock()
     if service is None:
         service = LockerService(
