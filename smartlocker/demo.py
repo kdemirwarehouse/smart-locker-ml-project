@@ -47,3 +47,24 @@ def run_walkthrough(service: LockerService, say: Say = print) -> DemoSummary:
     extra = service.drop_off(f"DEMO-{s_total + 1:04d}", Size.S, "Mehmet Kaya")
     say(f"Atanan göz: {extra.compartment.id} (alternatif: {extra.assignment.fallback})")
     say(_occupancy_line(service))
+
+    say("\n== 3. Alıcı ekranında teslim alma ==")
+    try:
+        service.pick_up("000000")
+    except InvalidPickupCodeError as exc:
+        say(f"Yanlış kod: {exc}")
+    picked = service.pick_up(first.parcel.pickup_code)
+    say(f"Kod doğru: {picked.compartment_id} açıldı, paket teslim edildi.")
+    say(_occupancy_line(service))
+
+    say("\n== 4. Görevli işlem geçmişini görür ==")
+    for event in reversed(service.history(limit=6)):
+        say(f"{event.ts:%H:%M:%S} {event.type.value:<16} {event.detail}")
+    return DemoSummary(
+        first_compartment=first.compartment.id,
+        first_code=first.parcel.pickup_code,
+        fallback_compartment=extra.compartment.id if extra.assignment.fallback else None,
+        fallback_reason=extra.assignment.reason,
+        occupancy_after_fill=after_fill.rate,
+        occupancy_after_pickup=service.occupancy().rate,
+    )
