@@ -53,3 +53,14 @@ def create_app(settings: Optional[Settings] = None, service: Optional[LockerServ
 
     if settings.demo:
         app.include_router(demo.router)
+
+    @app.exception_handler(LockerError)
+    async def locker_error_handler(_: Request, exc: LockerError) -> JSONResponse:
+        headers = None
+        if isinstance(exc, KioskLockedError):
+            headers = {"Retry-After": str(exc.retry_after_seconds)}
+        return JSONResponse(
+            status_code=ERROR_STATUS.get(exc.code, 400),
+            content={"error": exc.code, "message": str(exc)},
+            headers=headers,
+        )
