@@ -63,3 +63,10 @@ def history(
     service=Depends(get_service),
 ):
     return service.history(limit=limit, types=[type] if type else None, parcel_id=parcel_id)
+
+
+@router.get("/notifications", response_model=list[NotificationOut])
+def notifications(limit: int = Query(20, ge=1, le=100), service=Depends(get_service)):
+    if service.notifier is None or not hasattr(service.notifier, "recent"):
+        return []
+    return service.notifier.recent(limit)
