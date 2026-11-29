@@ -11,6 +11,7 @@ from .codes import generate_code
 from .config import LockerLayout
 from .errors import (
     DuplicateTrackingError,
+    InvalidInputError,
     InvalidPickupCodeError,
     InvalidStateError,
     KioskLockedError,
@@ -109,7 +110,7 @@ class LockerService:
         tracking_no = (tracking_no or "").strip()
         recipient_name = (recipient_name or "").strip()
         if not tracking_no or not recipient_name:
-            raise ValueError("Takip numarası ve alıcı adı zorunludur.")
+            raise InvalidInputError("Takip numarası ve alıcı adı zorunludur.")
         now = self.clock()
         with self.store.transaction():
             if self.store.find_stored_by_tracking(tracking_no):

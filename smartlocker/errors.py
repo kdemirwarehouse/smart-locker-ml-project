@@ -46,3 +46,7 @@ class NotFoundError(LockerError):
 
 class InvalidStateError(LockerError):
     code = "invalid_state"
+
+
+class InvalidInputError(LockerError, ValueError):
+    code = "invalid_input"
