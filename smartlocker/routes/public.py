@@ -61,3 +61,18 @@ def _assignment_out(a: Assignment) -> AssignmentOut:
 def assignment_preview(size: Size, service=Depends(get_service)):
     """Paket bırakmadan önce hangi gözün atanacağını (ve alternatif olup olmadığını) gösterir."""
     return _assignment_out(service.preview_assignment(size))
+
+
+@router.post("/drop-offs", response_model=DropOffOut, status_code=201,
+             dependencies=[Depends(require_courier)])
+def drop_off(body: DropOffRequest, service=Depends(get_service), settings=Depends(get_settings)):
+    result = service.drop_off(body.tracking_no, body.size, body.recipient_name, body.recipient_phone)
+    return DropOffOut(
+        parcel_id=result.parcel.id,
+        tracking_no=result.parcel.tracking_no,
+        compartment_id=result.compartment.id,
+        assignment=_assignment_out(result.assignment),
+        hold_until=result.parcel.hold_until,
+        notification_sent=service.notifier is not None,
+        demo_code=result.parcel.pickup_code if settings.demo else None,
+    )
