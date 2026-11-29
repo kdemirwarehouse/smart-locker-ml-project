@@ -68,3 +68,25 @@ def test_locked_attempts_do_not_extend_the_lock(service, clock):
         with pytest.raises(KioskLockedError):
             service.pick_up("000000")
     assert len(service.history(types=[EventType.PICKUP_FAILED])) == failures_before
+
+
+def test_concurrent_pickups_with_same_code_succeed_only_once(service):
+    import threading
+
+    code = service.drop_off("A", Size.S, "x").parcel.pickup_code
+    outcomes = []
+
+    def attempt():
+        try:
+            service.pick_up(code)
+            outcomes.append("ok")
+        except InvalidPickupCodeError:
+            outcomes.append("invalid")
+
+    threads = [threading.Thread(target=attempt) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert outcomes.count("ok") == 1
+    assert outcomes.count("invalid") == 7
