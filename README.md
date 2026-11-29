@@ -136,3 +136,33 @@ datathon/                                 ilk ML çalışması (notebook + veri)
 ```
 
 Ayrıntı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API.md](docs/API.md)
+
+## API örneği
+
+```bash
+curl -X POST localhost:8000/api/drop-offs -H 'Content-Type: application/json' \
+  -d '{"tracking_no":"TRK-1001","size":"S","recipient_name":"Ayşe Yılmaz"}'
+
+curl -X POST localhost:8000/api/pickups -H 'Content-Type: application/json' -d '{"code":"861465"}'
+
+curl -H 'X-Operator-Key: demo' 'localhost:8000/api/operator/forecast?kind=all&hours=24'
+```
+
+Etkileşimli dokümantasyon: `http://localhost:8000/docs`.
+
+## Yapılandırma
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `LOCKER_DB` | `smartlocker.db` | SQLite dosyası |
+| `LOCKER_OPERATOR_KEY` | demoda `demo` | Görevli anahtarı (demo dışında verilmezse rastgele üretilip yazdırılır) |
+| `LOCKER_COURIER_KEY` | – | Verilirse paket bırakma `X-Courier-Key` ister |
+| `LOCKER_DEMO` | `1` | Demo uçları, örnek geçmiş. **Canlıda `0` yapın** |
+| `LOCKER_SEED_DAYS` | `21` | Demoda üretilecek geçmiş günü |
+
+## Test
+
+```bash
+pip install -e ".[dev]"
+python -m pytest
+```
