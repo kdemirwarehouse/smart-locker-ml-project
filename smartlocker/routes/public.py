@@ -45,3 +45,19 @@ def compartments(service=Depends(get_service)):
 @router.get("/occupancy", response_model=OccupancyOut)
 def occupancy(service=Depends(get_service)):
     return service.occupancy()
+
+
+def _assignment_out(a: Assignment) -> AssignmentOut:
+    return AssignmentOut(
+        compartment_id=a.compartment.id,
+        compartment_size=a.compartment.size,
+        requested_size=a.requested_size,
+        fallback=a.fallback,
+        reason=a.reason,
+    )
+
+
+@router.get("/assignment-preview", response_model=AssignmentOut)
+def assignment_preview(size: Size, service=Depends(get_service)):
+    """Paket bırakmadan önce hangi gözün atanacağını (ve alternatif olup olmadığını) gösterir."""
+    return _assignment_out(service.preview_assignment(size))
