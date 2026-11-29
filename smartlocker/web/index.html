@@ -83,6 +83,26 @@
       <button type="button" id="use-sms-code" class="ghost">Kodu ekrana yaz</button>
     </section>
 
+    <section class="card" data-view="operator" hidden>
+      <h2>3 · Görevli paneli</h2>
+      <div class="row key-row">
+        <label for="op-key" class="inline">Görevli anahtarı</label>
+        <input id="op-key" type="password" autocomplete="off" aria-describedby="op-status">
+        <span id="op-status" class="muted"></span>
+      </div>
+    </section>
+
+    <section class="card" data-view="operator" hidden>
+      <h2>Dolap durumu</h2>
+      <div id="locker-grid" class="locker-grid"></div>
+      <ul class="legend" aria-label="Gösterge">
+        <li><i class="swatch free"></i> Boş</li>
+        <li><i class="swatch occupied"></i> Dolu</li>
+        <li><i class="swatch oos"></i> Servis dışı</li>
+      </ul>
+      <div id="cell-detail" class="cell-detail" role="status"></div>
+    </section>
+
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
