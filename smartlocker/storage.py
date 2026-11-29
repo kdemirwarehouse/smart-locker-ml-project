@@ -61,6 +61,20 @@ def _iso(value: Optional[datetime]) -> Optional[str]:
     return value.isoformat(timespec="seconds") if value else None
 
 
+class _Result:
+    """Kilit altında okunmuş sorgu sonucu (imleç gibi fetchone/fetchall sunar)."""
+
+    def __init__(self, rows: list, lastrowid: Optional[int]) -> None:
+        self._rows = rows
+        self.lastrowid = lastrowid
+
+    def fetchall(self) -> list:
+        return self._rows
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+
 class Store:
     """Gözleri, paketleri ve olayları saklar. Thread-safe (tek bağlantı + RLock)."""
 
@@ -90,12 +104,19 @@ class Store:
             finally:
                 self._depth -= 1
 
-    def _execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
+    def _execute(self, sql: str, params: tuple = ()) -> "_Result":
+        """Sorguyu çalıştırır ve satırları **kilit altında** okur.
+
+        Tek bir bağlantı thread'ler arasında paylaşıldığı için imleç, kilit bırakıldıktan sonra
+        okunursa başka bir thread'in sorgusuyla iç içe geçip bozuk satır döndürebilir.
+        """
         with self._lock:
             cur = self._conn.execute(sql, params)
+            rows = cur.fetchall() if cur.description is not None else []
+            result = _Result(rows, cur.lastrowid)
             if self._depth == 0:
                 self._conn.commit()
-            return cur
+            return result
 
     def close(self) -> None:
         with self._lock:
