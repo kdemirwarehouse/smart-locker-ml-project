@@ -16,3 +16,14 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Smart Locker runtime
+*.db
+*.sqlite3
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
