@@ -266,3 +266,20 @@ class Store:
             "SELECT COUNT(*) FROM events WHERE type = ? AND ts >= ?",
             (type_.value, _iso(since)),
         ).fetchone()[0]
+
+    def all_event_times(self, types: list[EventType]) -> list[datetime]:
+        """Tahmin için: verilen tipteki tüm olay zamanları (artan sırada)."""
+        rows = self._execute(
+            f"SELECT ts FROM events WHERE type IN ({','.join('?' * len(types))}) ORDER BY ts",
+            tuple(t.value for t in types),
+        ).fetchall()
+        return [datetime.fromisoformat(r["ts"]) for r in rows]
+
+    def reset(self, compartments: list[Compartment]) -> None:
+        """Tüm paket ve olay kayıtlarını siler, gözleri sıfırlar (demo/test için)."""
+        with self.transaction():
+            self._execute("DELETE FROM events")
+            self._execute("DELETE FROM parcels")
+            self._execute("DELETE FROM compartments")
+            self._execute("DELETE FROM sqlite_sequence")
+            self.seed_compartments(compartments)
