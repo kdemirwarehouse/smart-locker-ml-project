@@ -19,3 +19,38 @@ class DropOffRequest(BaseModel):
 
 class PickupRequest(BaseModel):
     code: str = Field(min_length=4, max_length=10, pattern=r"^\d+$", examples=["482913"])
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CompartmentOut(_Out):
+    id: str
+    size: Size
+    status: CompartmentStatus
+
+
+class SizeOccupancyOut(_Out):
+    size: Size
+    total: int
+    occupied: int
+    free: int
+    out_of_service: int
+
+
+class OccupancyOut(_Out):
+    total: int
+    occupied: int
+    free: int
+    out_of_service: int
+    rate: float
+    by_size: list[SizeOccupancyOut]
+
+
+class AssignmentOut(BaseModel):
+    compartment_id: str
+    compartment_size: Size
+    requested_size: Size
+    fallback: bool
+    reason: Optional[str] = None
