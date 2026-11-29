@@ -161,13 +161,14 @@ class LockerService:
         code = (code or "").strip()
         now = self.clock()
         self._ensure_kiosk_unlocked(now)
+        parcel = self.store.find_stored_by_code(code) if code else None
+        if parcel is None:
+            # Hata fırlatmadan önce, transaction dışında kaydet: rollback olayı silmesin.
+            self.store.add_event(
+                Event(now, EventType.PICKUP_FAILED, "Geçersiz teslim kodu denemesi")
+            )
+            raise InvalidPickupCodeError()
         with self.store.transaction():
-            parcel = self.store.find_stored_by_code(code) if code else None
-            if parcel is None:
-                self.store.add_event(
-                    Event(now, EventType.PICKUP_FAILED, "Geçersiz teslim kodu denemesi")
-                )
-                raise InvalidPickupCodeError()
             parcel.status = ParcelStatus.PICKED_UP
             parcel.picked_up_at = now
             self.store.update_parcel(parcel)
