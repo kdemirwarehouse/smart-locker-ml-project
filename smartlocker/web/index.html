@@ -67,6 +67,22 @@
 
     <section class="card result" id="drop-result" data-view="courier" hidden></section>
 
+    <section class="card kiosk" data-view="recipient" hidden>
+      <h2>2 · Alıcı ekranı</h2>
+      <p class="hint">SMS ile gelen 6 haneli teslim kodunu girin.</p>
+      <output id="code-display" class="code-display" aria-label="Girilen teslim kodu">······</output>
+      <div class="keypad" id="keypad" role="group" aria-label="Tuş takımı"></div>
+      <button type="button" id="open-btn" class="primary big" disabled>Gözü aç</button>
+      <div id="pickup-msg" class="pickup-msg" role="status" aria-live="assertive"></div>
+    </section>
+
+    <section class="card" id="demo-sms" data-view="recipient" hidden>
+      <h2>Demo: telefonunuza gelen SMS</h2>
+      <p class="hint">Gerçek kurulumda kod yalnızca alıcıya SMS ile gider.</p>
+      <div id="sms-box" class="sms"></div>
+      <button type="button" id="use-sms-code" class="ghost">Kodu ekrana yaz</button>
+    </section>
+
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
