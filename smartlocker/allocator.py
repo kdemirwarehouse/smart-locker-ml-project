@@ -35,7 +35,7 @@ def allocate(size: Size, compartments: Iterable[Compartment]) -> Assignment:
                 return Assignment(chosen, size)
             reason = (
                 f"{size.value} boyutlu gözler dolu; paket bir üst boy "
-                f"{candidate_size.value} gözüne ({chosen.id}) yerleştirildi."
+                f"{candidate_size.value} gözü ({chosen.id}) atandı."
             )
             return Assignment(chosen, size, fallback=True, reason=reason)
     raise LockerFullError(size)
