@@ -336,6 +336,28 @@ initializers.push(() => {
 });
 refreshers.push(() => (state.view === "operator" ? renderGrid() : null));
 
+async function renderOverdue() {
+  const box = $("#overdue");
+  try {
+    const items = await api("/api/operator/overdue", { operator: true });
+    if (!items.length) { box.replaceChildren(el("p", { class: "empty" }, "Süresi dolan paket yok.")); return; }
+    const rows = items.map((p) => el("tr", {},
+      el("td", {}, p.compartment_id),
+      el("td", {}, p.tracking_no),
+      el("td", {}, p.recipient_name),
+      el("td", {}, fmtTime(p.hold_until)),
+      el("td", {}, el("button", { type: "button", class: "ghost", onclick: async () => {
+        try { await api(`/api/operator/parcels/${p.id}/remove`, { method: "POST", operator: true });
+              toast(`${p.compartment_id} boşaltıldı`); refreshAll(); }
+        catch (err) { toast(err.message, "err"); }
+      } }, "Gözden çıkar"))));
+    box.replaceChildren(el("div", { class: "table-wrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Göz", "Takip no", "Alıcı", "Son alım", ""].map((h) => el("th", {}, h)))),
+      el("tbody", {}, rows))));
+  } catch (err) { box.replaceChildren(el("p", { class: "empty" }, err.message)); }
+}
+refreshers.push(() => (state.view === "operator" ? renderOverdue() : null));
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const init of initializers) init();
 });
