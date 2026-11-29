@@ -34,6 +34,39 @@
       <div class="bars" id="occ-bars"></div>
     </section>
 
+    <section class="card" data-view="courier">
+      <h2>1 · Kurye paketi bırakır</h2>
+      <p class="hint">Paketin boyutunu seçin; sistem uygun gözü otomatik atar. Seçilen boy doluysa bir üst boy önerilir.</p>
+      <form id="drop-form" autocomplete="off">
+        <label for="tracking">Takip numarası</label>
+        <div class="row">
+          <input id="tracking" required maxlength="64">
+          <button type="button" id="gen-tracking" class="ghost">Yeni</button>
+        </div>
+
+        <fieldset class="sizes">
+          <legend>Paket boyutu</legend>
+          <label class="size-card"><input type="radio" name="size" value="S" checked>
+            <span class="size-name">S</span><span class="size-desc">Küçük<br>ayakkabı kutusu</span></label>
+          <label class="size-card"><input type="radio" name="size" value="M">
+            <span class="size-name">M</span><span class="size-desc">Orta<br>koli, kitap seti</span></label>
+          <label class="size-card"><input type="radio" name="size" value="L">
+            <span class="size-name">L</span><span class="size-desc">Büyük<br>çanta, küçük eşya</span></label>
+        </fieldset>
+
+        <label for="recipient">Alıcı adı</label>
+        <input id="recipient" required maxlength="120" value="Ayşe Yılmaz">
+
+        <label for="phone">Telefon <span class="muted">(isteğe bağlı, SMS için)</span></label>
+        <input id="phone" inputmode="tel" maxlength="32" placeholder="+90 5xx xxx xx xx">
+
+        <div id="preview" class="preview" role="status"></div>
+        <button type="submit" id="drop-submit" class="primary">Paketi bırak</button>
+      </form>
+    </section>
+
+    <section class="card result" id="drop-result" data-view="courier" hidden></section>
+
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
