@@ -161,27 +161,33 @@ class LockerService:
         code = (code or "").strip()
         now = self.clock()
         self._ensure_kiosk_unlocked(now)
-        parcel = self.store.find_stored_by_code(code) if code else None
-        if parcel is None:
-            # Hata fırlatmadan önce, transaction dışında kaydet: rollback olayı silmesin.
-            self.store.add_event(
-                Event(now, EventType.PICKUP_FAILED, "Geçersiz teslim kodu denemesi")
-            )
-            raise InvalidPickupCodeError()
         with self.store.transaction():
-            parcel.status = ParcelStatus.PICKED_UP
-            parcel.picked_up_at = now
-            self.store.update_parcel(parcel)
-            self.store.update_compartment(parcel.compartment_id, CompartmentStatus.FREE, None)
-            self.store.add_event(
-                Event(
-                    now,
-                    EventType.PICKUP,
-                    f"{parcel.tracking_no} teslim alındı ({parcel.compartment_id})",
-                    parcel.id,
-                    parcel.compartment_id,
+            # Arama, durum değişikliği ve olay tek transaction'da: aynı kodla gelen
+            # eşzamanlı iki istekten yalnızca biri başarılı olur.
+            parcel = self.store.find_stored_by_code(code) if code else None
+            if parcel is not None:
+                parcel.status = ParcelStatus.PICKED_UP
+                parcel.picked_up_at = now
+                self.store.update_parcel(parcel)
+                self.store.update_compartment(
+                    parcel.compartment_id, CompartmentStatus.FREE, None
                 )
-            )
+                self.store.add_event(
+                    Event(
+                        now,
+                        EventType.PICKUP,
+                        f"{parcel.tracking_no} teslim alındı ({parcel.compartment_id})",
+                        parcel.id,
+                        parcel.compartment_id,
+                    )
+                )
+            else:
+                self.store.add_event(
+                    Event(now, EventType.PICKUP_FAILED, "Geçersiz teslim kodu denemesi")
+                )
+        if parcel is None:
+            # Başarısızlık kaydı commit edildikten sonra hata fırlatılır.
+            raise InvalidPickupCodeError()
         return PickupResult(parcel, parcel.compartment_id, now - parcel.dropped_at)
 
     def _ensure_kiosk_unlocked(self, now: datetime) -> None:
